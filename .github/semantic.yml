@@ -4,5 +4,5 @@
 # The app's default accepts a PR when *either* the title or the commits
 # are conventional. These repos squash-merge, so the title becomes the
 # merge commit's subject - a well-committed PR with a prose title passed
-# the check, then broke `lint:commit` on develop for every later push.
+# the check, then broke `lint:commit` on the main line for every later push.
 titleOnly: true
