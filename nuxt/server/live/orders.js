@@ -13,6 +13,7 @@
  * proved anything, and it hears nothing.
  */
 const { isCode } = require('./code')
+const { visits } = require('./visits')
 const { UUID } = require('./drupal')
 
 const ORDER_TAG = /^commerce_order:(\d+)$/
@@ -48,6 +49,7 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
   // How often each open room was told a state, so a claim that was still
   // reading Drupal can see that a newer state went out before it.
   const told = new Map()
+  const watching = visits()
   let hubApi = null
 
   const fail = (hub, client, channel, message) =>
@@ -60,10 +62,22 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
     }
   }
 
+  // The console's proof, and any claim Drupal is still being asked about.
+  const forget = (hub, channel, client) => {
+    watching.leave(client, channel)
+    registry.dropConsole(channel.slice('orders:'.length), client.id)
+  }
+
   const orders = {
     join(hub) {
       hubApi = hub
     },
+
+    // A console that signed out can come back to the room as nobody. A socket
+    // can also drop with the sign-out in it, so a console that resumes its
+    // identity claims the session again too.
+    leave: forget,
+    resume: forget,
 
     async message(hub, channel, client, type, payload = {}) {
       hubApi = hub
@@ -79,7 +93,10 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
       }
       if (type !== 'claim') return
       if (!session) return fail(hub, client, channel, 'That demo session has ended.')
+      const here = watching.start(client, channel)
       const account = await accountOf(drupalUrl, payload.token)
+      // Another console can end the session meanwhile, and its code be reused.
+      if (!here() || registry.get(code) !== session) return
       if (!account || !account.roles.includes('operator')) {
         return fail(hub, client, channel, 'Only an operator can watch a session.')
       }
@@ -88,6 +105,8 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
         code,
         orders: [...session.orders.entries()].map(([uuid, o]) => ({ uuid, ...o })),
       })
+      // Visitors who came while Drupal was asked were counted without it.
+      hub.send(client, 'counts', channel, { visitors: registry.visitors(code) })
     },
   }
 
