@@ -270,6 +270,58 @@ test_e2e:
     - npm install
     - npm run build
 
+# The shop with no Drupal: what `npm run dev:mock` starts on a fresh clone.
+# The image is Node 16 on Debian 12, as the default one's Debian 10 has no
+# package archive left to install the browser's libraries from. The browser
+# tests need a newer Node than the shop's.
+test_mock:
+  stage: test
+  image: node:16.20.2-bookworm
+  needs: []
+  script:
+    - |
+      # A Drupal named in the project's variables would be used in its place.
+      unset BASE_URL DRUXT_BASE_URL
+      cd "$CI_PROJECT_DIR/nuxt"
+      npm install --no-audit --no-fund
+      HOST=127.0.0.1 PORT=3000 npm run dev:mock > "$CI_PROJECT_DIR/dev.log" 2>&1 &
+      for _ in $(seq 1 90); do
+        status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://127.0.0.1:3000/blog || true)"
+        [ "$status" = "200" ] && break
+        sleep 5
+      done
+      if [ "$status" != "200" ]; then
+        echo "The shop never answered /blog with a 200 (last: $status)." >&2
+        tail -n 60 "$CI_PROJECT_DIR/dev.log" >&2
+        exit 1
+      fi
+    - |
+      node_version="22.23.5"
+      case "$(uname -m)" in
+        aarch64|arm64) node_arch=arm64 ;;
+        x86_64) node_arch=x64 ;;
+        *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+      esac
+      tarball="node-v${node_version}-linux-${node_arch}.tar.xz"
+      curl -fsSL "https://nodejs.org/dist/v${node_version}/${tarball}" -o "/tmp/${tarball}"
+      curl -fsSL "https://nodejs.org/dist/v${node_version}/SHASUMS256.txt" | grep " ${tarball}\$" | sed "s# .*# /tmp/${tarball}#" | sha256sum -c -
+      mkdir -p /opt/node22 && tar -xJf "/tmp/${tarball}" -C /opt/node22 --strip-components=1
+      export PATH="/opt/node22/bin:$PATH"
+      node --version
+      cd "$CI_PROJECT_DIR/e2e"
+      npm ci --no-audit --no-fund
+      npx playwright install --with-deps chromium
+      E2E_BASE_URL=http://127.0.0.1:3000 npm test
+  artifacts:
+    when: always
+    paths:
+      - e2e/results/
+      - e2e/test-results/
+      - dev.log
+    reports:
+      junit: e2e/results/junit.xml
+    expire_in: 1 week
+
 # Coverage reporting needs Node 20+, and these tests use only node:test
 # and node:assert, so they run on a modern Node with nothing installed.
 test_scripts:

@@ -31,6 +31,7 @@ druxtjs
 endswith
 extensionless
 fatals
+favs
 fieldsets
 furf
 gdlib
@@ -104,6 +105,7 @@ someotherenv
 someothername
 someothervalue
 somevalue
+stackblitz
 Stanislav
 starterkit
 startswith
@@ -125,6 +127,7 @@ webcontainer
 webflo
 webimage
 webmozart
+webp
 webroot
 wicd
 workrounds

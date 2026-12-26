@@ -171,6 +171,71 @@ jobs:
         working-directory: nuxt
         run: npm run test:mock
 
+  # The shop with no Drupal: what `npm run dev:mock` starts on a fresh clone.
+  # The browser tests need a newer Node than the shop's.
+  test_mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: nuxt/package-lock.json
+
+      - name: Install Nuxt dependencies
+        working-directory: nuxt
+        run: npm install
+
+      - name: Start the shop on the mock
+        working-directory: nuxt
+        # Empty on purpose: a Drupal named here would be used in its place.
+        env:
+          BASE_URL: ''
+          DRUXT_BASE_URL: ''
+        run: |
+          HOST=127.0.0.1 PORT=3000 npm run dev:mock > "$RUNNER_TEMP/dev.log" 2>&1 &
+          for _ in $(seq 1 90); do
+            status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://127.0.0.1:3000/blog || true)"
+            [ "$status" = "200" ] && break
+            sleep 5
+          done
+          if [ "$status" != "200" ]; then
+            echo "The shop never answered /blog with a 200 (last: $status)." >&2
+            tail -n 60 "$RUNNER_TEMP/dev.log" >&2
+            exit 1
+          fi
+
+      - name: Setup Node for the browser tests
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the browser tests
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run the smoke spec
+        working-directory: e2e
+        run: npm test
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-mock
+          path: |
+            e2e/test-results/
+            ${{ runner.temp }}/dev.log
+          if-no-files-found: ignore
+
   # No Cypress suite here (none is configured for this starterkit). The
   # meaningful test is that Commerce Kickstart actually installs with its
   # demo content, that druxt/JSON:API serves real commerce_product data,

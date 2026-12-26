@@ -17,6 +17,8 @@ While it does, the usual 0.x reading applies:
 
 ## Unreleased
 
+- A manifest and a small screenshot, so the shop is listed with the other
+  Druxt examples, and a browser test of the shop on its mock.
 - Drupal core 11.4.15 and JSON:API Resources 1.10.0, for the security
   advisories SA-CORE-2026-020 and SA-CONTRIB-2026-0417.
 - Drupal core 11.5.1. A patch to Recipe Installer Kit lets Commerce Kickstart

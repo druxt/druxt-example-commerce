@@ -139,3 +139,7 @@ Temporary Items
 # CI - never committed, see .vale.ini.
 /styles/
 .setup.lock/
+
+# What the browser tests leave behind.
+/e2e/results/
+/e2e/test-results/

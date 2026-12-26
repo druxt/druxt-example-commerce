@@ -1,0 +1,28 @@
+{
+  "name": "commerce",
+  "title": "Commerce",
+  "description": "Centarro's Commerce Kickstart shop on Nuxt 2: a catalogue, product pages, a cart and checkout, a blog, and one cart shared live between screens, with a Drupal backend to run it against, styled with UnoCSS.",
+  "poster": "docs/poster.webp",
+  "posterWide": "docs/poster-wide.webp",
+  "druxt": "1.0.x",
+  "renderer": "nuxt",
+  "rendererVersion": "2",
+  "ui": "unocss",
+  "preset": "commerce",
+  "drupal": true,
+  "features": ["site", "router", "entity", "views", "blocks", "commerce", "search", "sign-in"],
+  "drupalOnly": ["sign-in"],
+  "license": "MIT AND GPL-2.0-or-later",
+  "app": "nuxt",
+  "smoke": "e2e/specs/smoke.spec.js",
+  "links": {
+    "repository": "https://github.com/druxt/druxt-example-commerce",
+    "stackblitz": "https://stackblitz.com/github/druxt/druxt-example-commerce/tree/1.0.x"
+  },
+  "stackblitz": {
+    "repo": "druxt/druxt-example-commerce",
+    "branch": "1.0.x",
+    "file": "nuxt/components/druxt/entity/product/physical/Full.vue",
+    "view": "both"
+  }
+}
