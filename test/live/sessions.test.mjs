@@ -80,10 +80,8 @@ test('a visitor joins by code, reports a placed order, and only consoles hear it
   })
   const op = client('op')
   const code = await open(handler, hub, op)
-  // The console watches the session's orders once it has claimed that room.
-  await hub.enter({}, `orders:${code}`, op)
-  assert.equal(handler.registry.get(code).consoles.size, 0)
-  handler.registry.allowConsole(code, op.id)
+  // The console that opened it is in its orders room, and has shown who it is.
+  assert.deepEqual([...handler.registry.get(code).consoles], ['op'])
   const visitor = client('v')
   await hub.enter(handler, `session:${code}`, visitor)
   assert.equal(errorsTo(hub, 'v').length, 0)
@@ -111,6 +109,30 @@ test('a visitor joins by code, reports a placed order, and only consoles hear it
   assert.equal(handler.registry.get(code).orders.size, 1)
   assert.equal(errorsTo(hub, 'v').length, 1)
 })
+
+for (const gone of ['leave', 'resume']) {
+  test(`a console the hub sees ${gone} while Drupal is asked does not hold the session`, async () => {
+    const hub = fakeHub()
+    let answer
+    const handler = sessionHandler({
+      drupal: drupal(),
+      drupalUrl: 'http://drupal',
+      accountOf: async (...args) => {
+        await new Promise((resolve) => (answer = resolve))
+        return accountOf(...args)
+      },
+      orderForToken,
+    })
+    const op = client('op')
+    const opening = open(handler, hub, op)
+    while (!answer) await new Promise((resolve) => setImmediate(resolve))
+    handler[gone](hub, 'session:new', op)
+    answer()
+    const code = await opening
+    assert.equal(handler.registry.get(code).consoles.size, 0)
+    assert.deepEqual(hub.members(`orders:${code}`), [])
+  })
+}
 
 test('a code that does not exist, or a visitor who never joined, is refused', async () => {
   const hub = fakeHub()

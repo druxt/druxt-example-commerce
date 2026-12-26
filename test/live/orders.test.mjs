@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ordersHandler } from '../../nuxt/server/live/orders.js'
 import { sessionHandler } from '../../nuxt/server/live/sessions.js'
+import { createHub } from '../../nuxt/vendor/druxt-sockets/dist/server/hub.js'
 import { fakeHub, client, errorsTo } from './fake-hub.mjs'
 
 const operatorToken = 'op-token-1234567890abcdef'
@@ -115,14 +116,86 @@ test('a console that leaves a session hears no more of it until it claims it aga
   assert.equal(hub.sent.filter((m) => m.to === 'op' && m.type === 'orders').length, 1)
 })
 
+// Drupal's answer to a claim, held until the test lets it go.
+const heldAccount = () => {
+  const held = { asked: false, answer: null }
+  const who = async (url, bearer) => {
+    held.asked = true
+    await new Promise((resolve) => (held.answer = resolve))
+    return accountOf(url, bearer)
+  }
+  return { held, who }
+}
+
+for (const signsOut of [true, false]) {
+  const what = signsOut ? 'by a console that then signs out' : 'by a console that stays'
+  test(`a claim ${what} brings nothing once another console ended the session`, async () => {
+    const { held, who } = heldAccount()
+    const s = setup(undefined, who)
+    const { hub, session, orders } = s
+    const { op, code } = await openSession(s)
+    const channel = `orders:${code}`
+    const other = client('c2')
+    await hub.enter(orders, channel, other)
+    const claim = orders.message(hub, channel, other, 'claim', { token: operatorToken })
+    while (!held.asked) await new Promise((resolve) => setImmediate(resolve))
+    await orders.message(hub, channel, op, 'end', {})
+    assert.equal(session.registry.get(code), undefined)
+    if (signsOut) await hub.exit(orders, channel, other)
+    hub.sent.length = 0
+    held.answer()
+    await claim
+    assert.deepEqual(hub.sent, [])
+  })
+}
+
+test('a console whose socket drops proves itself again, whatever the hub missed', async () => {
+  const s = setup()
+  const { session, orders } = s
+  const hub = createHub({ handlers: { session, orders } })
+  const heard = []
+  const send = (raw) => heard.push(JSON.parse(raw))
+  const say = (who, type, channel, payload) =>
+    hub.receive(who, JSON.stringify({ type, channel, payload }))
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const op = hub.connect(send)
+  say(op, 'join', 'session:new')
+  say(op, 'open', 'session:new', { token: operatorToken })
+  await settled()
+  const { code } = heard.find((m) => m.type === 'session').payload
+  const channel = `orders:${code}`
+  // The console that opened it holds it with no second check by Drupal.
+  const visitor = hub.connect(() => {})
+  say(visitor, 'join', `session:${code}`)
+  assert.equal(heard.filter((m) => m.type === 'counts').length, 1)
+  // Its sign-out is lost with the socket, and the same browser comes back.
+  hub.disconnect(op, send)
+  assert.equal(hub.connect(send, { resume: op.resume }), op)
+  heard.length = 0
+  say(visitor, 'placed', `session:${code}`, { uuid: UUID, token: 'cart-1' })
+  say(op, 'end', channel)
+  await settled()
+  assert.deepEqual(heard, [])
+  assert.ok(session.registry.get(code))
+  // Signed in, it claims the session and hears what it missed.
+  say(op, 'claim', channel, { token: operatorToken })
+  await settled()
+  assert.equal(heard.find((m) => m.type === 'orders').payload.orders.length, 1)
+  say(op, 'end', channel)
+  assert.equal(session.registry.get(code), undefined)
+  hub.disconnect(op, send)
+  hub.disconnect(visitor)
+})
+
 test('a claim brings the count of visitors who came before it', async () => {
   const s = setup()
   const { hub, session, orders } = s
-  const { op, code } = await openSession(s)
+  const { code } = await openSession(s)
+  const other = client('c2')
   await hub.enter(session, `session:${code}`, client('v'))
-  await hub.enter(orders, `orders:${code}`, op)
-  await orders.message(hub, `orders:${code}`, op, 'claim', { token: operatorToken })
-  const counts = hub.sent.filter((m) => m.to === 'op' && m.type === 'counts')
+  await hub.enter(orders, `orders:${code}`, other)
+  await orders.message(hub, `orders:${code}`, other, 'claim', { token: operatorToken })
+  const counts = hub.sent.filter((m) => m.to === 'c2' && m.type === 'counts')
   assert.deepEqual(
     counts.map((m) => m.payload.visitors),
     [1]

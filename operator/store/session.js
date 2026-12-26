@@ -1,5 +1,3 @@
-import { leaveWhenBack } from '../lib/leave.js'
-
 // The demo session this console holds. Opened on the hub with the operator's
 // token, kept in sessionStorage so a reload keeps the code, ended on the hub.
 const KEY = 'operatorSession'
@@ -85,12 +83,17 @@ export const mutations = {
   },
 }
 
+const RETRY = 10000
+
 // The attached room's socket listeners, removed when the console leaves it.
 let listeners = []
 const stopListening = () => {
   listeners.forEach((off) => off())
   listeners = []
 }
+
+// Gives up an end the hub has not answered.
+let stopEnding = () => {}
 
 const bearer = (auth) =>
   String((auth.strategy.token && auth.strategy.token.get()) || '').replace(/^Bearer\s+/i, '')
@@ -112,8 +115,12 @@ export const actions = {
         done()
         commit('opened', { code: m.payload.code, openedAt: Date.now() })
         stored.set(m.payload.code)
-        // Signed out before the answer: the next sign-in attaches.
-        if (!this.$auth.loggedIn) return resolve()
+        // The hub puts the console in the session's room. Signed out before
+        // the answer, it leaves, and the next sign-in attaches.
+        if (!this.$auth.loggedIn) {
+          sockets.send('leave', `orders:${m.payload.code}`)
+          return resolve()
+        }
         dispatch('attach').then(resolve)
       })
       const offError = sockets.on('error', (m) => {
@@ -153,37 +160,41 @@ export const actions = {
       commit('ended')
       stored.set('')
     })
+    let retry = null
     on('error', (p) => {
       if (/ended/.test(p.message)) {
         stopListening()
         commit('ended')
         stored.set('')
+        return
       }
+      // Drupal can be away for a moment, and the hub then refuses the claim.
+      clearTimeout(retry)
+      retry = setTimeout(claim, RETRY)
     })
+    listeners.push(() => clearTimeout(retry))
     listeners.push(sockets.on('hello', claim))
     sockets.join(channel)
     claim()
   },
 
   // Leave the room without ending the session: a sign-out, or a reload that
-  // the next sign-in re-attaches. A socket can take the message and close
-  // before the hub has it, and a reload keeps the socket's rooms, so the
-  // console leaves again when the socket is next back.
+  // the next sign-in re-attaches. A leave that is lost with its socket needs
+  // no retry: the hub asks a socket that comes back to claim again.
   detach({ state, commit }) {
+    stopEnding()
     stopListening()
     const code = state.attached || stored.get()
     if (code) {
-      const channel = `orders:${code}`
-      this.$sockets.leave(channel)
-      this.$sockets.send('leave', channel)
-      leaveWhenBack(this.$sockets, [channel], () => channel === `orders:${state.attached}`)
+      this.$sockets.leave(`orders:${code}`)
+      this.$sockets.send('leave', `orders:${code}`)
     }
     commit('attached', '')
   },
 
-  // The hub ends a session for a console that proved itself, so it claims the
-  // session first. Ended when the hub says so. A message sent while the socket is down is
-  // dropped, so without that answer the code stays and End can be tried again.
+  // The hub ends a session for a console that holds it, and says when it has.
+  // One that does not claims it and asks again. Without an answer the code
+  // stays, and End can be tried again.
   end({ state, commit }) {
     if (!state.code) return
     const sockets = this.$sockets
@@ -193,6 +204,11 @@ export const actions = {
       const done = () => {
         clearTimeout(timer)
         offs.forEach((off) => off())
+        stopEnding = () => {}
+      }
+      const giveUp = (why) => {
+        done()
+        reject(new Error(`${why}, so the session is still open. Try again.`))
       }
       const on = (type, fn) =>
         offs.push(sockets.on(type, (m) => m.channel === channel && fn(m.payload)))
@@ -210,10 +226,9 @@ export const actions = {
         stored.set('')
         resolve()
       })
-      const timer = setTimeout(() => {
-        done()
-        reject(new Error('The live hub did not answer, so the session is still open. Try again.'))
-      }, 10000)
+      const timer = setTimeout(() => giveUp('The live hub did not answer'), 10000)
+      stopEnding = () => giveUp('This console signed out')
+      if (!sockets.send('end', channel, {})) return giveUp('The live hub is not connected')
       sockets.send('claim', channel, { token: bearer(this.$auth) })
     })
   },

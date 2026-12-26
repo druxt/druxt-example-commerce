@@ -62,19 +62,22 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
     }
   }
 
+  // The console's proof, and any claim Drupal is still being asked about.
+  const forget = (hub, channel, client) => {
+    watching.leave(client, channel)
+    registry.dropConsole(channel.slice('orders:'.length), client.id)
+  }
+
   const orders = {
     join(hub) {
       hubApi = hub
     },
 
-    // A console that signed out can come back to the room as nobody, so its
-    // proof goes with it.
-    leave(hub, channel, client) {
-      const code = channel.slice('orders:'.length)
-      if (!registry.get(code)) return
-      watching.leave(client, channel)
-      registry.dropConsole(code, client.id)
-    },
+    // A console that signed out can come back to the room as nobody. A socket
+    // can also drop with the sign-out in it, so a console that resumes its
+    // identity claims the session again too.
+    leave: forget,
+    resume: forget,
 
     async message(hub, channel, client, type, payload = {}) {
       hubApi = hub
@@ -92,7 +95,8 @@ const ordersHandler = ({ registry, drupal, drupalUrl, accountOf, orderForToken, 
       if (!session) return fail(hub, client, channel, 'That demo session has ended.')
       const here = watching.start(client, channel)
       const account = await accountOf(drupalUrl, payload.token)
-      if (!here()) return
+      // Another console can end the session meanwhile, and its code be reused.
+      if (!here() || registry.get(code) !== session) return
       if (!account || !account.roles.includes('operator')) {
         return fail(hub, client, channel, 'Only an operator can watch a session.')
       }

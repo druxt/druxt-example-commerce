@@ -26,38 +26,43 @@ const console_ = (open, loggedIn = true) => {
   return { run, sent, state, $sockets, hear, back: () => hear('hello') }
 }
 
-test('signing out on a closed socket leaves the orders when it is back', () => {
-  const c = console_(false)
+test('signing out leaves the orders', () => {
+  const c = console_(true)
   c.run('detach')
-  c.$sockets.open = true
-  c.back()
   assert.deepEqual(c.sent, [['leave', 'orders:SESS22']])
   c.back()
   assert.equal(c.sent.length, 1)
 })
 
-test('signing in again before the socket is back claims the orders after the old room is left', () => {
+test('signed in again, the console claims the orders each time the socket is back', () => {
   const c = console_(false)
   c.run('detach')
   c.run('attach')
   c.$sockets.open = true
   c.back()
+  c.back()
   assert.deepEqual(c.sent, [
-    ['leave', 'orders:SESS22'],
-    ['join', 'orders:SESS22'],
+    ['claim', 'orders:SESS22'],
     ['claim', 'orders:SESS22'],
   ])
 })
 
-test('a sign-out the socket took is sent again when the socket is next back', () => {
+test('a refused claim is made again while the console is attached', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const c = console_(true)
+  c.state.attached = ''
+  c.run('attach')
+  const claims = () => c.sent.filter(([type]) => type === 'claim').length
+  const refuse = () =>
+    c.hear('error', 'orders:SESS22', { message: 'Only an operator can watch a session.' })
+  refuse()
+  assert.equal(claims(), 1)
+  t.mock.timers.tick(10000)
+  assert.equal(claims(), 2)
+  refuse()
   c.run('detach')
-  c.back()
-  c.back()
-  assert.deepEqual(c.sent, [
-    ['leave', 'orders:SESS22'],
-    ['leave', 'orders:SESS22'],
-  ])
+  t.mock.timers.tick(10000)
+  assert.equal(claims(), 2)
 })
 
 test('a session that opens after the operator signed out is not attached', async () => {
@@ -68,17 +73,47 @@ test('a session that opens after the operator signed out is not attached', async
   await opening
   assert.equal(c.state.code, 'SESS33')
   assert.equal(c.state.attached, '')
+  // The hub put this console in the session's room, so it leaves it.
+  assert.deepEqual(c.sent.pop(), ['leave', 'orders:SESS33'])
 })
 
-test('ending a session claims it first', async () => {
+test('ending a session asks at once, and again when a claim is answered', async () => {
   const c = console_(true)
   const ending = c.run('end')
-  assert.deepEqual(c.sent, [['claim', 'orders:SESS22']])
+  assert.deepEqual(c.sent, [
+    ['end', 'orders:SESS22'],
+    ['claim', 'orders:SESS22'],
+  ])
   c.hear('orders', 'orders:SESS22', { orders: [] })
-  assert.deepEqual(c.sent[1], ['end', 'orders:SESS22'])
+  assert.deepEqual(c.sent[2], ['end', 'orders:SESS22'])
   c.hear('ended', 'orders:SESS22')
   await ending
   assert.equal(c.state.code, '')
+})
+
+test('ending a session on a closed socket fails at once, and nothing ends it later', async (t) => {
+  // No time passes, so only the console itself can settle it.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = console_(false)
+  await assert.rejects(c.run('end'), /still open/)
+  c.$sockets.open = true
+  c.hear('orders', 'orders:SESS22', { orders: [] })
+  assert.deepEqual(c.sent, [])
+  assert.equal(c.state.code, 'SESS22')
+})
+
+test('signing out gives up an end the hub has not answered', async (t) => {
+  // No time passes, so only the console itself can settle it.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = console_(true)
+  const ending = c.run('end')
+  c.run('detach')
+  await assert.rejects(ending, /still open/)
+  c.run('attach')
+  c.sent.length = 0
+  c.hear('orders', 'orders:SESS22', { orders: [] })
+  assert.deepEqual(c.sent, [])
+  assert.equal(c.state.code, 'SESS22')
 })
 
 test('a claim the hub refuses keeps the session and says why', async () => {

@@ -13,6 +13,7 @@
  * only to them.
  */
 const { roomCode, isCode } = require('./code')
+const { visits } = require('./visits')
 
 const sessionHandler = ({
   drupal,
@@ -25,6 +26,7 @@ const sessionHandler = ({
   const sessions = new Map()
   const codes = new Set()
   const byOrder = new Map()
+  const opening = visits()
   let hubApi = null
 
   /** Who hears a message on a session's console channel. */
@@ -90,8 +92,14 @@ const sessionHandler = ({
       tellCount(hub, code)
     },
 
+    // A console that resumes its identity may have signed out meanwhile.
+    resume(hub, channel, client) {
+      if (channel === 'session:new') opening.leave(client, channel)
+    },
+
     leave(hub, channel, client) {
       const code = channel.slice('session:'.length)
+      if (code === 'new') return opening.leave(client, channel)
       const s = sessions.get(code)
       if (!s) return
       s.visitors.delete(client.id)
@@ -104,6 +112,7 @@ const sessionHandler = ({
 
       // A console opens a session with its operator token.
       if (code === 'new' && type === 'open') {
+        const here = opening.start(client, channel)
         const account = await accountOf(drupalUrl, payload.token)
         if (!account || !account.roles.includes('operator')) {
           return fail(hub, client, channel, 'Only an operator can open a demo session.')
@@ -116,7 +125,6 @@ const sessionHandler = ({
           operatorName: account.name,
           opened: Date.now(),
           visitors: new Set(),
-          // Its console claims `orders:<code>` next, as every console does.
           consoles: new Set(),
           orders: new Map(),
         })
@@ -128,6 +136,13 @@ const sessionHandler = ({
           log(`session ${next}: Drupal did not record it: ${error.message}`)
         }
         log(`session ${next} opened by ${account.name}`)
+        // Drupal has just said who this is, so its console holds the session
+        // before a visitor can have the link. Any other console claims it.
+        if (here()) {
+          hub.join(client, `orders:${next}`)
+          // The hub refuses a client that is in too many rooms.
+          if (hub.members(`orders:${next}`).includes(client)) registry.allowConsole(next, client.id)
+        }
         return hub.send(client, 'session', channel, { code: next })
       }
 
