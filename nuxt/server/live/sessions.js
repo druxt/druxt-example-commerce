@@ -2,11 +2,11 @@
  * Demo sessions on the hub.
  *
  * `session:new` is where a console asks for a session: it joins, sends
- * `open` with its operator token, and gets `session` with a code. Visitors
- * who arrive through the session's link join `session:<code>`. A visitor
- * sends `placed` when checkout places an order, with the cart token that
- * owns it; the hub checks that with Drupal, marks the order with the
- * session, and tells the session's consoles.
+ * `open` with its operator token, and gets `session` with a code and the `id`
+ * it sent. Visitors who arrive through the session's link join
+ * `session:<code>`. A visitor sends `placed` when checkout places an order,
+ * with the cart token that owns it; the hub checks that with Drupal, marks the
+ * order with the session, and tells the session's consoles.
  *
  * The hub adds a client to a channel before this handler hears of it, so
  * a channel that needs proof keeps its own set of who gave it, and speaks
@@ -143,7 +143,7 @@ const sessionHandler = ({
           // The hub refuses a client that is in too many rooms.
           if (hub.members(`orders:${next}`).includes(client)) registry.allowConsole(next, client.id)
         }
-        return hub.send(client, 'session', channel, { code: next })
+        return hub.send(client, 'session', channel, { code: next, id: payload.id })
       }
 
       const s = sessions.get(code)

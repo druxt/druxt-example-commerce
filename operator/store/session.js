@@ -92,8 +92,10 @@ const stopListening = () => {
   listeners = []
 }
 
-// Gives up an end the hub has not answered.
-let stopEnding = () => {}
+// The end the hub has not answered: its promise, and how to give it up.
+let ending = null
+// Names each session asked for, across reloads too.
+let asked = Date.now()
 
 const bearer = (auth) =>
   String((auth.strategy.token && auth.strategy.token.get()) || '').replace(/^Bearer\s+/i, '')
@@ -103,15 +105,24 @@ export const actions = {
   open({ commit, dispatch }) {
     const sockets = this.$sockets
     const token = bearer(this.$auth)
+    const id = ++asked
     return new Promise((resolve, reject) => {
+      let waiting = true
       const done = () => {
+        waiting = false
         clearTimeout(timer)
-        offSession()
         offError()
         sockets.leave('session:new')
       }
       const offSession = sockets.on('session', (m) => {
-        if (m.channel !== 'session:new') return
+        if (m.channel !== 'session:new' || m.payload.id !== id) return
+        offSession()
+        // Nobody has the link to a session that comes too late, so it ends.
+        if (!waiting) {
+          sockets.send('end', `orders:${m.payload.code}`)
+          sockets.send('leave', `orders:${m.payload.code}`)
+          return
+        }
         done()
         commit('opened', { code: m.payload.code, openedAt: Date.now() })
         stored.set(m.payload.code)
@@ -134,7 +145,7 @@ export const actions = {
         reject(new Error('The live hub did not answer. Try again.'))
       }, 10000)
       sockets.join('session:new')
-      sockets.send('open', 'session:new', { token })
+      sockets.send('open', 'session:new', { token, id })
     })
   },
 
@@ -147,7 +158,11 @@ export const actions = {
     commit('attached', code)
     const sockets = this.$sockets
     const channel = `orders:${code}`
-    const claim = () => sockets.send('claim', channel, { token: bearer(this.$auth) })
+    let retry = null
+    const claim = () => {
+      clearTimeout(retry)
+      sockets.send('claim', channel, { token: bearer(this.$auth) })
+    }
     stopListening()
     const on = (type, fn) =>
       listeners.push(sockets.on(type, (m) => m.channel === channel && fn(m.payload)))
@@ -160,7 +175,6 @@ export const actions = {
       commit('ended')
       stored.set('')
     })
-    let retry = null
     on('error', (p) => {
       if (/ended/.test(p.message)) {
         stopListening()
@@ -182,7 +196,7 @@ export const actions = {
   // the next sign-in re-attaches. A leave that is lost with its socket needs
   // no retry: the hub asks a socket that comes back to claim again.
   detach({ state, commit }) {
-    stopEnding()
+    if (ending) ending.giveUp('This console signed out')
     stopListening()
     const code = state.attached || stored.get()
     if (code) {
@@ -197,19 +211,22 @@ export const actions = {
   // stays, and End can be tried again.
   end({ state, commit }) {
     if (!state.code) return
+    // Pressed again before the answer, it waits on the same one.
+    if (ending) return ending.promise
     const sockets = this.$sockets
     const channel = `orders:${state.code}`
-    return new Promise((resolve, reject) => {
+    const mine = (ending = {})
+    mine.promise = new Promise((resolve, reject) => {
       const offs = []
       const done = () => {
         clearTimeout(timer)
         offs.forEach((off) => off())
-        stopEnding = () => {}
+        ending = null
       }
-      const giveUp = (why) => {
+      const giveUp = (mine.giveUp = (why) => {
         done()
         reject(new Error(`${why}, so the session is still open. Try again.`))
-      }
+      })
       const on = (type, fn) =>
         offs.push(sockets.on(type, (m) => m.channel === channel && fn(m.payload)))
       on('orders', () => sockets.send('end', channel, {}))
@@ -227,9 +244,9 @@ export const actions = {
         resolve()
       })
       const timer = setTimeout(() => giveUp('The live hub did not answer'), 10000)
-      stopEnding = () => giveUp('This console signed out')
       if (!sockets.send('end', channel, {})) return giveUp('The live hub is not connected')
       sockets.send('claim', channel, { token: bearer(this.$auth) })
     })
+    return mine.promise
   },
 }

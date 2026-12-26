@@ -54,6 +54,20 @@ test('an operator opens a session and gets a code Drupal records', async () => {
   assert.equal(d.writes[0][2].data.attributes.field_code, code)
 })
 
+test('the answer names the request it is for', async () => {
+  const hub = fakeHub()
+  const handler = sessionHandler({
+    drupal: drupal(),
+    drupalUrl: 'http://drupal',
+    accountOf,
+    orderForToken,
+  })
+  const op = client('op')
+  await hub.enter(handler, 'session:new', op)
+  await handler.message(hub, 'session:new', op, 'open', { token: operatorToken, id: 7 })
+  assert.equal(hub.sent.find((m) => m.type === 'session').payload.id, 7)
+})
+
 test('a visitor and an editor cannot open one', async () => {
   const hub = fakeHub()
   const handler = sessionHandler({
