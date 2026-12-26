@@ -17,6 +17,9 @@ While it does, the usual 0.x reading applies:
 
 ## Unreleased
 
+- Shop together offers a second window where the shop runs in the visitor's own
+  browser or computer, as on StackBlitz. The link and its QR code were no use
+  to a phone there.
 - A manifest and a small screenshot, so the shop is listed with the other
   Druxt examples, and a browser test of the shop on its mock.
 - Drupal core 11.4.15 and JSON:API Resources 1.10.0, for the security

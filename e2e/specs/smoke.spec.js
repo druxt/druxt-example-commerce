@@ -98,3 +98,26 @@ test('a page is whole before any script runs', async ({ page }) => {
   // A post from Drupal too, as the heading is there with no posts at all.
   expect(html).toMatch(/<a [^>]*href="\/blog\/lifestyle\/our-favs-month"/)
 })
+
+test('two windows share a cart', async ({ page, context }) => {
+  await page.goto('/products/black-headphones')
+  await page
+    .getByRole('button', { name: /add to cart/i })
+    .first()
+    .click()
+  const cart = page.getByRole('dialog', { name: 'Cart' })
+  await cart.getByRole('button', { name: 'Shop together' }).click()
+  // On this computer's own address the shop offers a window, not a QR code.
+  const second = context.waitForEvent('page')
+  await cart.getByRole('link', { name: 'Open a second window' }).click()
+  const guest = await second
+  await expect(guest.getByText(/You are in .+'s cart/)).toBeVisible()
+  await expect(guest.getByRole('link', { name: 'Black Headphones' }).first()).toBeVisible()
+  await expect(cart.getByText(/^\s*You and .+/)).toBeVisible()
+  // What the guest changes, the first window shows with no reload.
+  await guest
+    .getByRole('button', { name: /Increase quantity/ })
+    .first()
+    .click()
+  await expect(cart.getByText('$99.98').first()).toBeVisible()
+})
