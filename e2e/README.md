@@ -1,6 +1,6 @@
 # Browser tests
 
-A Playwright spec for what a customer sees and does. It passes on the recorded Drupal that `npm run dev:mock` starts in `nuxt/`, and needs Node 18 or newer.
+A Playwright spec for what a customer sees and does. It passes on the recorded Drupal that `npm run dev:mock` starts in `nuxt/`, and needs Node 20 or newer.
 
 With the shop running:
 

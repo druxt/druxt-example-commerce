@@ -64,6 +64,14 @@ test('a product goes in the cart', async ({ page }) => {
     .getByRole('button', { name: /add to cart/i })
     .first()
     .click()
+  // The drawer opens once Drupal has the product. Leaving before that would
+  // cut the request off.
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Cart' })
+      .getByRole('link', { name: 'Black Headphones' })
+      .first()
+  ).toBeVisible()
   await page.goto('/cart')
   await expect(heading(page, 'Your cart')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Black Headphones' }).first()).toBeVisible()
@@ -85,5 +93,8 @@ test('a page is whole before any script runs', async ({ page }) => {
   // What a crawler and a reader with scripts off both get.
   const response = await page.request.get('/blog')
   expect(response.status()).toBe(200)
-  expect(await response.text()).toMatch(/<h1[^>]*>\s*Blog\s*</)
+  const html = await response.text()
+  expect(html).toMatch(/<h1[^>]*>\s*Blog\s*</)
+  // A post from Drupal too, as the heading is there with no posts at all.
+  expect(html).toMatch(/<a [^>]*href="\/blog\/lifestyle\/our-favs-month"/)
 })

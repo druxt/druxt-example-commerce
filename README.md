@@ -68,6 +68,8 @@ To read a Drupal that's already running, name it when you start the shop in `nux
 DRUXT_BASE_URL=https://shop.example.com npm run dev:mock
 ```
 
+That Drupal has to answer to the host in your browser's address bar. If its settings have `trusted_host_patterns`, add `^localhost$` to them.
+
 [Local development](docs/development.md) has the other commands, and what to do on Windows.
 
 ## Good to know

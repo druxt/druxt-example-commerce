@@ -193,6 +193,10 @@ jobs:
 
       - name: Start the shop on the mock
         working-directory: nuxt
+        # Empty on purpose: a Drupal named here would be used in its place.
+        env:
+          BASE_URL: ''
+          DRUXT_BASE_URL: ''
         run: |
           HOST=127.0.0.1 PORT=3000 npm run dev:mock > "$RUNNER_TEMP/dev.log" 2>&1 &
           for _ in $(seq 1 90); do
