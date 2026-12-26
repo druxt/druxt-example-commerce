@@ -1,5 +1,6 @@
 // What `npm run dev:mock` does: scripts/dev.mjs calls main().
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -308,6 +309,9 @@ export const main = async (argv, parts = {}) => {
   const inner = asked.front
     ? await use.spare(asked.port + 1, drupal.mock ? [drupal.port] : [])
     : null
+  // The port was free a moment ago, and nothing keeps it so. Nuxt answers with
+  // this launch's mark, so the page is never handed to another site.
+  const mark = randomUUID()
   const front = inner
     ? await use
         .hold({
@@ -316,6 +320,7 @@ export const main = async (argv, parts = {}) => {
           inner,
           // Named apart, so a shop on a real Drupal is not taken for the mock.
           name: drupal.mock ? PRESET : `${PRESET} on Drupal`,
+          mark,
         })
         .catch(() => null)
     : null
@@ -342,6 +347,7 @@ export const main = async (argv, parts = {}) => {
       // For scripts/badge.js: Nuxt's own port is behind the page. With no page it is
       // empty, so one set in the shell is not taken for this demo's.
       DEMO_URL: front ? address(asked) : '',
+      DEMO_MARK: front ? mark : '',
       // What nuxt.config.js reads: the Drupal that was named, or the mock.
       BASE_URL: drupal.url,
       // The bar over the shop says which it is.

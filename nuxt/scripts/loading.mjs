@@ -128,13 +128,15 @@ export const spare = async (from, taken = []) => {
  * @param {number} site.inner - The port Nuxt listens on, on this machine.
  * @param {string} [site.name] - The demo's name, which tells it from another
  *   that has the port.
+ * @param {string} [site.mark] - What this launch's own Nuxt answers with, which
+ *   tells it from another Nuxt site that took the inner port first.
  * @param {number} [site.patience] - How long, in ms, Nuxt has to answer at all
  *   before the terminal says that it has not.
  * @returns {Promise<{ say: (text: string) => void, watch: () => void, close: () => void }>}
  *   `say` sets the line under the logo, `watch` starts asking Nuxt for a
  *   page worth showing, and `close` gives the port back.
  */
-export const hold = ({ port, host, inner, name = '', patience = 120000 }) =>
+export const hold = ({ port, host, inner, name = '', mark = '', patience = 120000 }) =>
   new Promise((resolve, reject) => {
     const nuxt = { host: '127.0.0.1', port: inner }
     let line = 'Starting the mock Drupal...'
@@ -208,10 +210,13 @@ export const hold = ({ port, host, inner, name = '', patience = 120000 }) =>
         if (asking) return
         asking = true
         try {
-          const { body: html } = await fetchPage(`http://${nuxt.host}:${nuxt.port}/`, {
+          const { headers, body: html } = await fetchPage(`http://${nuxt.host}:${nuxt.port}/`, {
+            headers: { 'X-Demo-Mark': 'ask' },
             timeout: 60000,
           })
-          // Another server on the port is no answer from Nuxt.
+          // Another server on the port, another Nuxt site included, has no
+          // mark or a different one, and visitors are never passed to it.
+          if ((headers['x-demo-mark'] ?? '') !== mark) return
           if (/__NUXT__|nuxt_loading_screen/.test(html)) clearTimeout(late)
           if (live || !worthShowing(html)) return
           live = true

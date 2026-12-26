@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
 
-import { fetchPage } from '../nuxt/scripts/loading.mjs'
+import markNuxt from '../nuxt/scripts/badge.js'
+import { fetchPage, hold, spare } from '../nuxt/scripts/loading.mjs'
 import { backendBeside, main, plan, ready } from '../nuxt/scripts/start.mjs'
 
 test('with nothing asked, the port and the host are the ones nuxt.config.js takes', () => {
@@ -114,9 +115,10 @@ const started = async (env) => {
       return false
     },
     spare: async (port) => port,
-    hold: async ({ name }) => {
+    hold: async ({ name, mark }) => {
       seen.held = name
-      return null
+      seen.mark = mark
+      return { say: () => {}, watch: () => {} }
     },
     ready: async () => {},
     together: () => ({ add: () => {} }),
@@ -138,4 +140,61 @@ test('a shop on a real Drupal is not taken for the mock when the mock is asked f
   const mock = await started({})
   assert.equal(mock.held, mock.asked)
   assert.notEqual((await started(DRUPAL)).held, mock.asked)
+})
+
+test('each launch gives Nuxt and the loading page the same mark, and no other launch has it', async () => {
+  const first = await started({})
+  assert.ok(first.mark)
+  assert.equal(first.nuxt.DEMO_MARK, first.mark)
+  assert.notEqual((await started({})).mark, first.mark)
+})
+
+/** The middleware scripts/badge.js gives Nuxt, which answers before any page. */
+const marking = (mark) => {
+  const handlers = []
+  const nuxt = {
+    hook: (name, add) =>
+      name === 'render:setupMiddleware' && add({ use: (handler) => handlers.push(handler) }),
+  }
+  markNuxt.call({ nuxt, options: { dev: true } }, { url: 'http://localhost:3000/', mark })
+  return (request, response) => handlers.forEach((handle) => handle(request, response, () => {}))
+}
+
+test('the loading page stays for another Nuxt site on the inner port, and goes for its own', async (t) => {
+  let answering = marking('another')
+  let asked = 0
+  const inner = await serving(t, (request, response) => {
+    asked++
+    answering(request, response)
+    response.end('<script>window.__NUXT__={}</script>')
+  })
+  const port = await spare(43000)
+  const page = await hold({
+    port,
+    host: '127.0.0.1',
+    inner: Number(new URL(inner).port),
+    mark: 'ours',
+  })
+  t.after(page.close)
+  const holding = async () => {
+    const { headers } = await fetchPage(`http://127.0.0.1:${port}/`, {
+      headers: { 'X-Holding': 'ask' },
+    })
+    return 'x-holding' in headers
+  }
+  const until = async (done) => {
+    for (let tries = 0; tries < 100 && !(await done()); tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+  page.watch()
+  await until(() => asked > 2)
+  assert.equal(await holding(), true)
+
+  answering = marking('ours')
+  await until(async () => !(await holding()))
+  assert.equal(await holding(), false)
+  // A visitor's own request is not told the mark.
+  const { headers } = await fetchPage(`http://127.0.0.1:${port}/`)
+  assert.equal(headers['x-demo-mark'], undefined)
 })
