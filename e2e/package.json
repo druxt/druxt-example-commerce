@@ -1,0 +1,11 @@
+{
+  "name": "commerce-e2e",
+  "private": true,
+  "description": "Browser tests for the shop, on its mock or on a Drupal.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
