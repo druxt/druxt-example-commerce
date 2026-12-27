@@ -11,6 +11,7 @@
     "generate": "nuxt generate",
     "css:belgrade": "node scripts/build-belgrade-layout.mjs",
     "serve": "node server/start.js",
+    "og:card": "node scripts/render-og.mjs",
     "dev:mock": "node scripts/dev.mjs",
     "test:mock": "node --test lib/links.test.mjs mock/overlay.test.mjs scripts/start.test.mjs"
   },

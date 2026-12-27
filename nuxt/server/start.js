@@ -17,7 +17,7 @@ const zlib = require('zlib')
 const { pipeline } = require('stream')
 const { spawn } = require('child_process')
 const { attachSockets, purgeHandler } = require('@druxt-contrib/sockets/server')
-const { previewRoute } = require('../lib/site')
+const { movedTo, previewRoute } = require('../lib/site')
 const { visitorAddress } = require('./address')
 const liveHandlers = require('./live/handlers')
 const { nameFor } = require('./live/names')
@@ -270,6 +270,11 @@ const regenerate = (req, res) => {
   res.end()
 }
 
+const LLMS_LINK = [
+  '</llms.txt>; rel="describedby"; type="text/markdown"',
+  '</llms-full.txt>; rel="describedby"; type="text/markdown"',
+].join(', ')
+
 const drupal = createDrupalProxy(drupalUrl)
 
 // The live socket on /_live, with the storefront's own channels, and the
@@ -293,6 +298,15 @@ const server = http.createServer((req, res) => {
     res.writeHead(404)
     return res.end()
   }
+  const moved = movedTo(req.url)
+  if (moved) {
+    res.writeHead(301, { Location: moved })
+    return res.end()
+  }
+  // llms.txt discovery (https://llmstxt.org): every response the storefront
+  // serves points at the index and the full text, for a client that never
+  // reads the page's own <link>.
+  res.setHeader('Link', LLMS_LINK)
   return (distDir ? serveStatic : starting)(req, res)
 })
 closeOthers(server, '/_live')

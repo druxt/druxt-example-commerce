@@ -92,6 +92,7 @@
 
 <script>
 import { mapState, mapGetters } from 'vuex'
+import { NOINDEX } from '~/utils/seo'
 
 export default {
   name: 'CartPage',
@@ -105,7 +106,7 @@ export default {
     return this.$store.dispatch('cart/load')
   },
 
-  head: () => ({ title: 'Your cart' }),
+  head: () => ({ title: 'Your cart', meta: [NOINDEX] }),
 
   computed: {
     ...mapState('cart', ['lines', 'busy', 'error']),
