@@ -107,10 +107,20 @@ test('two windows share a cart', async ({ page, context }) => {
     .click()
   const cart = page.getByRole('dialog', { name: 'Cart' })
   await cart.getByRole('button', { name: 'Shop together' }).click()
-  // On this computer's own address the shop offers a window, not a QR code.
-  const second = context.waitForEvent('page')
-  await cart.getByRole('link', { name: 'Open a second window' }).click()
-  const guest = await second
+  // Where only this computer can open the shop, it offers a window. Anywhere
+  // else, it gives the link to send.
+  const offer = cart.getByRole('link', { name: 'Open a second window' })
+  const link = cart.getByLabel('Room link')
+  await expect(offer.or(link)).toBeVisible()
+  let guest
+  if (await offer.isVisible()) {
+    const second = context.waitForEvent('page')
+    await offer.click()
+    guest = await second
+  } else {
+    guest = await context.newPage()
+    await guest.goto(await link.inputValue())
+  }
   await expect(guest.getByText(/You are in .+'s cart/)).toBeVisible()
   await expect(guest.getByRole('link', { name: 'Black Headphones' }).first()).toBeVisible()
   await expect(cart.getByText(/^\s*You and .+/)).toBeVisible()
