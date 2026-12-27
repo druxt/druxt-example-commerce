@@ -2,17 +2,18 @@
  * Demo sessions on the hub.
  *
  * `session:new` is where a console asks for a session: it joins, sends
- * `open` with its operator token, and gets `session` with a code. Visitors
- * who arrive through the session's link join `session:<code>`. A visitor
- * sends `placed` when checkout places an order, with the cart token that
- * owns it; the hub checks that with Drupal, marks the order with the
- * session, and tells the session's consoles.
+ * `open` with its operator token, and gets `session` with a code and the `id`
+ * it sent. Visitors who arrive through the session's link join
+ * `session:<code>`. A visitor sends `placed` when checkout places an order,
+ * with the cart token that owns it; the hub checks that with Drupal, marks the
+ * order with the session, and tells the session's consoles.
  *
  * The hub adds a client to a channel before this handler hears of it, so
  * a channel that needs proof keeps its own set of who gave it, and speaks
  * only to them.
  */
 const { roomCode, isCode } = require('./code')
+const { visits } = require('./visits')
 
 const sessionHandler = ({
   drupal,
@@ -25,6 +26,7 @@ const sessionHandler = ({
   const sessions = new Map()
   const codes = new Set()
   const byOrder = new Map()
+  const opening = visits()
   let hubApi = null
 
   /** Who hears a message on a session's console channel. */
@@ -52,6 +54,11 @@ const sessionHandler = ({
       const s = sessions.get(code)
       if (s) s.consoles.add(clientId)
       return !!s
+    },
+    /** It left the room, and proves itself again when it is back. */
+    dropConsole: (code, clientId) => {
+      const s = sessions.get(code)
+      if (s) s.consoles.delete(clientId)
     },
     tellConsoles: (code, type, payload) => hubApi && tellConsoles(hubApi, code, type, payload),
     /** An order's state as the hub last saw it. */
@@ -85,8 +92,14 @@ const sessionHandler = ({
       tellCount(hub, code)
     },
 
+    // A console that resumes its identity may have signed out meanwhile.
+    resume(hub, channel, client) {
+      if (channel === 'session:new') opening.leave(client, channel)
+    },
+
     leave(hub, channel, client) {
       const code = channel.slice('session:'.length)
+      if (code === 'new') return opening.leave(client, channel)
       const s = sessions.get(code)
       if (!s) return
       s.visitors.delete(client.id)
@@ -99,6 +112,7 @@ const sessionHandler = ({
 
       // A console opens a session with its operator token.
       if (code === 'new' && type === 'open') {
+        const here = opening.start(client, channel)
         const account = await accountOf(drupalUrl, payload.token)
         if (!account || !account.roles.includes('operator')) {
           return fail(hub, client, channel, 'Only an operator can open a demo session.')
@@ -111,7 +125,7 @@ const sessionHandler = ({
           operatorName: account.name,
           opened: Date.now(),
           visitors: new Set(),
-          consoles: new Set([client.id]),
+          consoles: new Set(),
           orders: new Map(),
         })
         try {
@@ -122,7 +136,14 @@ const sessionHandler = ({
           log(`session ${next}: Drupal did not record it: ${error.message}`)
         }
         log(`session ${next} opened by ${account.name}`)
-        return hub.send(client, 'session', channel, { code: next })
+        // Drupal has just said who this is, so its console holds the session
+        // before a visitor can have the link. Any other console claims it.
+        if (here()) {
+          hub.join(client, `orders:${next}`)
+          // The hub refuses a client that is in too many rooms.
+          if (hub.members(`orders:${next}`).includes(client)) registry.allowConsole(next, client.id)
+        }
+        return hub.send(client, 'session', channel, { code: next, id: payload.id })
       }
 
       const s = sessions.get(code)

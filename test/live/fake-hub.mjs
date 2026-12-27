@@ -9,10 +9,13 @@ export const fakeHub = () => {
     send: (client, type, channel, payload) => sent.push({ to: client.id, type, channel, payload }),
     broadcast: (channel, type, payload) => sent.push({ to: `*${channel}`, type, channel, payload }),
     members: (channel) => [...(rooms.get(channel) || [])],
-    // The real hub adds the client, then calls the handler's join.
-    enter: async (handler, channel, client) => {
+    join: (client, channel) => {
       if (!rooms.has(channel)) rooms.set(channel, new Set())
       rooms.get(channel).add(client)
+    },
+    // The real hub adds the client, then calls the handler's join.
+    enter: async (handler, channel, client) => {
+      hub.join(client, channel)
       if (handler.join) await handler.join(hub, channel, client)
     },
     exit: async (handler, channel, client) => {
