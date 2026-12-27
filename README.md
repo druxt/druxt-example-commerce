@@ -5,9 +5,11 @@
 
 [Commerce Kickstart](https://www.centarro.io/commerce-kickstart), Centarro's Drupal Commerce distribution, built with [Druxt](https://druxtjs.org) and [UnoCSS](https://unocss.dev). Browse the catalogue, fill a cart, check out, and share the cart with someone on another phone.
 
-[![The shop's front page, with its welcome banner above the new products](docs/poster-wide.webp)](https://stackblitz.com/github/druxt/druxt-example-commerce/tree/1.0.x)
+[![The shop's front page, with its welcome banner above the new products](docs/poster-wide.webp)](https://commerce.demo.druxtjs.org)
 
 ## Try it
+
+Visit the live shop at [commerce.demo.druxtjs.org](https://commerce.demo.druxtjs.org). It runs on a real Drupal, with test payments only, and resets every day. Or open the code in your browser:
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz_small.svg)](https://stackblitz.com/github/druxt/druxt-example-commerce/tree/1.0.x)
 
