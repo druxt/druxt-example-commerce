@@ -111,16 +111,17 @@ TASK('Running drush site:install commerce_kickstart (with demo content).');
 drush('site:install commerce_kickstart installer_recipes_form.demo=%s --account-name=admin', 'drupal/commerce_kickstart_demo');
 PASS('Site installed with demo content.');
 
-// The admin password from DRUPAL_ACCOUNT_PASS, read inside Drupal so it is
-// never on a command line a failed step would print. Unset, the installer's
-// random one stands and `drush user:login` is the way in.
-if (getenv('DRUPAL_ACCOUNT_PASS')) {
-  drush('php:eval %s', '$admin = user_load_by_name("admin"); $admin->setPassword(getenv("DRUPAL_ACCOUNT_PASS")); $admin->save();');
-}
-
 // Before any module installs. On Lagoon a cache service outlives the
 // reinstall, and plugin discovery would otherwise come from the old site.
 drush('cache:rebuild');
+
+// The admin password from DRUPAL_ACCOUNT_PASS, read inside Drupal so it is
+// never on a command line a failed step would print. Unset, the installer's
+// random one stands and `drush user:login` is the way in. After the
+// rebuild, as saving the account needs every entity type the install added.
+if (getenv('DRUPAL_ACCOUNT_PASS')) {
+  drush('php:eval %s', '$admin = user_load_by_name("admin"); $admin->setPassword(getenv("DRUPAL_ACCOUNT_PASS")); $admin->save();');
+}
 
 TASK('Enabling druxt.');
 drush('pm:enable druxt');
