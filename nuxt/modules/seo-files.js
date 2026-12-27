@@ -12,7 +12,10 @@ import axios from 'axios'
  * content.
  */
 export default function () {
-  const get = async (url) => (await axios.get(url, { headers: { Accept: 'application/vnd.api+json' } })).data
+  // A Drupal that takes the request and never answers fails the build, rather
+  // than holding it open.
+  const get = async (url) =>
+    (await axios.get(url, { headers: { Accept: 'application/vnd.api+json' }, timeout: 30000 })).data
   let content = null
   const readAll = () => {
     const { readContent } = require('../lib/seo-content')

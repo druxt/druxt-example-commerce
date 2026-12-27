@@ -169,7 +169,7 @@ const joined = (pieces) => {
 }
 
 /** Text as Markdown shows it, with the characters that mean something escaped. */
-const escapeText = (text) => text.replace(/[\\`*_[\]<]/g, '\\$&')
+const escapeText = (text) => text.replace(/[\\`*_[\]<]|&(?=#?\w+;)/g, '\\$&')
 
 /** Lines whose first characters would start a heading, a list or a quote. */
 const escapeLineStarts = (text) =>

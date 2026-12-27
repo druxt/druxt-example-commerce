@@ -21,6 +21,8 @@ test('characters Markdown would read are escaped in text, and left alone in code
     md('<p>[gift](https://example.test) &lt;b&gt;</p>'),
     '\\[gift\\](https://example.test) \\<b>'
   )
+  assert.equal(md('<p>Use &amp;copy; literally.</p>'), 'Use \\&copy; literally.')
+  assert.equal(md('<p>Home &amp; Garden</p>'), 'Home & Garden')
   assert.equal(md('<p><code>a *b* [c] \\d</code></p>'), '`a *b* [c] \\d`')
   assert.equal(
     md('<p>Plain words, 49.99 (new) and-so-on.</p>'),

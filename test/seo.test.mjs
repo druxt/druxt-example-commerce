@@ -260,6 +260,26 @@ describe('an address in llms.txt', () => {
   })
 })
 
+describe("a product's own words", () => {
+  const doc = {
+    kind: 'product',
+    path: '/products/cap',
+    title: 'Cap <M>',
+    description: 'Fits <M> and up.',
+    bodyHtml: '',
+    brand: 'A*B',
+    variations: [{ title: 'Cap <L>', sku: 'cap_l', price: '$9.00' }],
+  }
+
+  it('are escaped where Markdown would read them as its own', () => {
+    assert.ok(llms.buildLlmsTxt([doc], { origin }).includes('$9.00. Fits \\<M> and up.'))
+    const text = llmsFull.buildLlmsFullTxt([doc], { origin })
+    assert.ok(text.includes('## Cap \\<M>'))
+    assert.ok(text.includes('Brand: A\\*B'))
+    assert.ok(text.includes('- Cap \\<L>: $9.00 (SKU cap\\_l)'))
+  })
+})
+
 describe('llms-full.txt', () => {
   it('holds each document in Markdown, after a rule, with a source to cite', async () => {
     const text = llmsFull.buildLlmsFullTxt((await read()).docs, { origin })

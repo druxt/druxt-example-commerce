@@ -25,7 +25,7 @@ const SECTIONS = [
 
 const withUtm = (url) => url + '?' + UTM
 
-const listItem = (title, url, notes) => '- [' + escapeText(title) + '](' + linkDestination(url) + ')' + (notes ? ': ' + notes : '')
+const listItem = (title, url, notes) => '- [' + escapeText(title) + '](' + linkDestination(url) + ')' + (notes ? ': ' + escapeText(notes) : '')
 
 /** The note after a product's link names its price before the first line of its description. */
 const notesOf = (doc) => {

@@ -8,7 +8,7 @@
  */
 
 const { SITE_NAME, SITE_DESCRIPTION } = require('./site')
-const { htmlToMarkdown } = require('./html-to-markdown')
+const { escapeText, htmlToMarkdown } = require('./html-to-markdown')
 
 /**
  * UTM params on each `Source:` URL, apart from llms.txt's so the two files
@@ -21,12 +21,12 @@ const UTM = 'utm_source=llms-full-txt&utm_medium=ai&utm_campaign=syndication'
 const HEADING_OFFSET = 2
 
 /** A variation as a list item, with its price and SKU. */
-const variationLine = (v) => `- ${v.title}: ${v.price}` + (v.sku ? ` (SKU ${v.sku})` : '')
+const variationLine = (v) => `- ${escapeText(v.title)}: ${v.price}` + (v.sku ? ` (SKU ${escapeText(v.sku)})` : '')
 
 /** One document, from its rule to its last block. */
 const section = (doc, origin) => {
-  const blocks = ['---', '## ' + doc.title, `Source: ${origin}${doc.path}?${UTM}`]
-  if (doc.brand) blocks.push('Brand: ' + doc.brand)
+  const blocks = ['---', '## ' + escapeText(doc.title), `Source: ${origin}${doc.path}?${UTM}`]
+  if (doc.brand) blocks.push('Brand: ' + escapeText(doc.brand))
   if (doc.variations.length) blocks.push(doc.variations.map(variationLine).join('\n'))
   const body = htmlToMarkdown(doc.bodyHtml, { origin, headingOffset: HEADING_OFFSET })
   if (body) blocks.push(body)

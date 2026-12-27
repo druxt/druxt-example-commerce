@@ -166,8 +166,13 @@ export default {
     if (this.item) {
       const url = canonicalUrl(origin, path)
       const category = this.item.category
+      // The stock the page shows, once the live socket has sent it.
+      const variations = this.item.variations.map((v) => ({
+        ...v,
+        stock: v.sku in this.live.stock ? this.live.stock[v.sku] : v.stock,
+      }))
       graphs.push(
-        productGraph({ origin, url, item: this.item, description }),
+        productGraph({ origin, url, item: { ...this.item, variations }, description }),
         breadcrumbGraph(origin, [
           { name: 'Catalogue', path: '/catalogue' },
           ...(category ? [{ name: category, path: `/catalogue?category=${encodeURIComponent(category)}` }] : []),
