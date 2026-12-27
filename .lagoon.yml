@@ -3,12 +3,12 @@ docker-compose-yaml: 'docker-compose.yml'
 project: druxtjs-org-demo-commerce
 
 # One environment runs the whole demo: Drupal, the storefront that generates
-# from it and the operator console, as on the Umami demo. Only the live branch
-# has routes of its own; a review branch the project lets build runs on
-# Lagoon's generated ones.
+# from it and the operator console, as on the Umami demo. Only production has
+# routes of its own. Any other branch the project lets build, such as 1.0.x,
+# runs on Lagoon's generated ones.
 environments:
-  # The branch of the latest Druxt line. It is the live demo.
-  '1.0.x':
+  # The live demo. 1.0.x is merged into it to go live: see CONTRIBUTING.md.
+  production:
     routes:
       - app:
           - commerce.demo.druxtjs.org
