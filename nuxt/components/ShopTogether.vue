@@ -22,7 +22,7 @@
       <!-- The owner's view when someone arrives. -->
       <div v-else-if="room.code && !room.guest && !room.closed && others.length" class="card p-4 flex flex-wrap items-center gap-3.5">
         <p class="flex-[1_1_240px] text-sm leading-relaxed">
-          <b class="font-600">{{ others[others.length - 1].name }} joined from a second phone.</b>
+          <b class="font-600">{{ others[others.length - 1].name }} joined your cart.</b>
           They see this cart as it is. Items either of you add appear for both.
         </p>
         <NuxtLink to="/catalogue" class="btn-secondary">Browse the catalogue</NuxtLink>
@@ -39,7 +39,7 @@
       <!-- Not in a room: the offer. -->
       <div v-if="!room.code" class="card p-4 md:p-5 flex flex-wrap items-center gap-3.5">
         <p class="flex-[1_1_240px] text-sm text-ink-2 leading-relaxed">
-          Shopping with someone? Open a room and they add to this cart from their own phone.
+          {{ local ? 'See one cart in two windows: open a room, then join it as a second shopper.' : 'Shopping with someone? Open a room and they add to this cart from their own phone.' }}
         </p>
         <p v-if="error" class="w-full text-sm text-warn" role="alert">{{ error }}</p>
         <button type="button" class="btn-secondary" :disabled="busy" @click="open">{{ busy ? 'Opening…' : 'Shop together' }}</button>
@@ -49,10 +49,18 @@
       <div v-else-if="!room.guest && !room.closed" class="card p-5 grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] items-start">
         <div>
           <h2 class="text-17px font-700 mb-1.5">Shop together</h2>
-          <p class="text-sm text-ink-2 leading-relaxed mb-3.5">
+          <template v-if="local">
+            <p class="text-sm text-ink-2 leading-relaxed mb-3.5">
+              This shop runs on your own computer, so a phone can't open it. Open a second window to be the other shopper, and
+              put the two side by side.
+            </p>
+            <!-- With no opener, the window has no copy of this one's session, so it joins as somebody else. -->
+            <a class="btn-primary" :href="link" target="_blank" rel="noopener">Open a second window</a>
+          </template>
+          <p v-else class="text-sm text-ink-2 leading-relaxed mb-3.5">
             Anyone with this link or code adds to this cart from their own phone. One cart, one order, two people.
           </p>
-          <div class="flex flex-wrap gap-2">
+          <div v-if="!local" class="flex flex-wrap gap-2">
             <input class="field flex-[1_1_180px] font-mono text-13px" :value="link" readonly aria-label="Room link" @focus="$event.target.select()">
             <button type="button" class="btn-secondary" @click="copy">{{ copied || 'Copy link' }}</button>
           </div>
@@ -62,7 +70,7 @@
           </p>
         </div>
         <div class="flex flex-col items-start gap-2">
-          <QrCode :value="link" alt="QR code for the room link" :size="132" />
+          <QrCode v-if="!local" :value="link" alt="QR code for the room link" :size="132" />
           <span class="font-mono text-11px text-ink-2">Code <b class="text-ink font-500">{{ room.code }}</b> · room open</span>
         </div>
       </div>
@@ -90,6 +98,8 @@
 </template>
 
 <script>
+import { onlyHere } from '~/lib/reach'
+
 export default {
   name: 'ShopTogether',
 
@@ -107,6 +117,8 @@ export default {
 
     link: ({ room }) => (room.code ? `${window.location.origin}/cart?join=${room.code}` : ''),
 
+    local: () => onlyHere(window.location.hostname),
+
     others: ({ room }) => room.members.filter((m) => m.id !== room.you),
 
     ownerName: ({ room }) => room.names[room.owner] || 'someone',
@@ -114,7 +126,7 @@ export default {
     presence: ({ others }) =>
       others.length
         ? `You and ${others.map((m) => m.name).join(' and ')}`
-        : 'Only you so far · waiting for a second phone',
+        : 'Only you so far · waiting for someone to join',
 
     nudge: ({ room, now }) => {
       const change = room.lastChange
