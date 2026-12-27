@@ -43,4 +43,16 @@ The pipeline also builds the shop from a clean install and runs it in a browser.
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org), and the same for pull request titles. Pull requests are squashed, so the title becomes the commit.
+[Conventional Commits](https://www.conventionalcommits.org), and the same for pull request titles. Pull requests are squashed, so the title becomes the commit. The one exception is going live, below.
+
+## Going live
+
+The live demo runs from the `production` branch.
+
+| To                 | Do this                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Put `1.0.x` live   | Open a pull request from `1.0.x` into `production`, and choose **Create a merge commit**    |
+| Fix the live demo  | Fix it on `1.0.x` first, then put `1.0.x` live                                              |
+| Take a change back | Revert it on `1.0.x`, then put `1.0.x` live. A later merge skips what `production` reverted |
+
+A squash into `production` makes the next pull request conflict.
