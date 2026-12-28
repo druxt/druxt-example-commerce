@@ -18,7 +18,7 @@
   "dependencies": {
     "@druxt-contrib/node-preview": "^0.1.0",
     "@druxt-contrib/sockets": "file:vendor/druxt-sockets",
-    "@druxt/example-tools": "1.0.0-dev.20261228082628",
+    "@druxt/example-tools": "1.0.0-alpha.0",
     "axios": "^0.34.0",
     "bootstrap-vue": "^2.22.0",
     "core-js": "3.25.1",
