@@ -3,7 +3,7 @@
     <DruxtLayoutBuilder :entity="entity" />
     <div class="wrap">
       <DruxtExampleNote
-        match="/jsonapi/node/cklb_landing_page"
+        :match="`/jsonapi/node/cklb_landing_page/${entity.id}`"
         file="components/druxt/entity/node/CklbLandingPage.vue"
         body="This page is Drupal's Layout Builder page, rendered section by section by the layout-builder module."
       />

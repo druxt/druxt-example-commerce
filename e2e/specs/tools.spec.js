@@ -119,6 +119,28 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('a note shows its own page again, after another page', async ({ page }) => {
+  const raw = note(page).getByRole('button', { name: 'Raw JSON:API' })
+  // The article asked for. A page on its way out can take its open note with
+  // it, so each try is short.
+  const asked = async () => {
+    if ((await raw.getAttribute('aria-expanded')) !== 'true') await raw.click({ timeout: 1000 })
+    await expect(note(page)).toContainText('200', { timeout: 1000 })
+    return (await note(page).innerText()).match(/node\/article\/[\w-]+/)[0]
+  }
+  let own
+  await open(page, '/blog/lifestyle/our-favs-month')
+  await expect(async () => {
+    own = await asked()
+  }).toPass({ timeout: 15000 })
+  await page.locator('section:has(#keep-reading) a[href^="/blog/"]').first().click()
+  await expect(page).not.toHaveURL(/our-favs-month$/)
+  await expect(async () => expect(await asked()).not.toBe(own)).toPass({ timeout: 15000 })
+  await page.goBack()
+  await expect(page).toHaveURL(/our-favs-month$/)
+  await expect(async () => expect(await asked()).toBe(own)).toPass({ timeout: 15000 })
+})
+
 test('one button hides the notes on every page', async ({ page }) => {
   await open(page, '/catalogue')
   await expect(note(page)).toBeVisible()

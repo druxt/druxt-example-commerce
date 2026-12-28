@@ -32,7 +32,7 @@
       </ul>
 
       <DruxtExampleNote
-        match="/jsonapi/node/article"
+        :match="`/jsonapi/node/article/${entity.id}`"
         file="components/druxt/entity/node/article/Default.vue"
         body="A Drupal article, found by its path through Decoupled Router and rendered by a Vue component chosen for its bundle."
       />
