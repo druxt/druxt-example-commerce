@@ -17,6 +17,9 @@ While it does, the usual 0.x reading applies:
 
 ## Unreleased
 
+- `masterminds/html5` 2.15.1 and `email-validator` 4.0.7, which close ten
+  security advisories. Drupal 11.5.1 still asks for an older html5, so
+  `composer.json` names the new one until Drupal does.
 - Shop together offers a second window where the shop runs in the visitor's own
   browser or computer, as on StackBlitz. The link and its QR code were no use
   to a phone there.

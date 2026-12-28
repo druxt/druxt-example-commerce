@@ -82,6 +82,7 @@
         "drupal/simple_oauth": "^6.1",
         "drupal/simple_oauth_password_grant": "^2.1",
         "drush/drush": "^13",
+        "masterminds/html5": "2.15.1 as 2.12.0",
         "vlucas/phpdotenv": "^5.1",
         "webflo/drupal-finder": "^1.2",
         "webmozart/path-util": "^2.3"
