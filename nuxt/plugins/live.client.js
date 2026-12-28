@@ -2,7 +2,7 @@
 // opens. Everything here is this visitor's own:
 //
 // - A demo session. A link with `?session=CODE` joins it, and the code stays
-//   with the tab; the demo bar shows it. An order placed in the tab is
+//   with the tab; the bar over the shop shows it. An order placed in the tab is
 //   reported to the session, proven by the cart token that owns it.
 // - An order room. The order page follows its order, proven the same way,
 //   and hears the state Drupal gives it.
@@ -27,7 +27,7 @@ const offline = () => Object.assign(new Error('The live connection is down. Try 
 const merged = (held, sent, all) => ({ ...(all ? {} : held), ...(sent || {}) })
 
 export default (context, inject) => {
-  const { $sockets, $druxtDemo, app, store } = context
+  const { $sockets, app, store } = context
   if (!$sockets) return
 
   const storage = (fn) => {
@@ -38,20 +38,20 @@ export default (context, inject) => {
     }
   }
 
-  let session = storage((s) => s.getItem(SESSION_KEY)) || ''
+  const joined = Vue.observable({ code: storage((s) => s.getItem(SESSION_KEY)) || '' })
 
   const setSession = (code) => {
-    const previous = session
-    session = CODE.test(code || '') ? code : ''
+    const previous = joined.code
+    const session = CODE.test(code || '') ? code : ''
+    joined.code = session
     if (previous && previous !== session) $sockets.leave(`session:${previous}`)
     storage((s) => (session ? s.setItem(SESSION_KEY, session) : s.removeItem(SESSION_KEY)))
-    if ($druxtDemo && $druxtDemo.setSession) $druxtDemo.setSession(session)
     if (session) $sockets.join(`session:${session}`)
   }
 
   // The session's errors: it has ended, or never was.
   $sockets.on('error', (message) => {
-    if (session && message.channel === `session:${session}`) setSession('')
+    if (joined.code && message.channel === `session:${joined.code}`) setSession('')
   })
 
   // The cart room this tab is in, if any.
@@ -207,8 +207,9 @@ export default (context, inject) => {
   })
 
   const live = {
+    /** The demo session's code. Reactive, so the bar follows it. */
     get session() {
-      return session
+      return joined.code
     },
 
     room,
@@ -223,8 +224,8 @@ export default (context, inject) => {
 
     /** The order this tab placed, for the session's console. */
     placed(uuid) {
-      if (!session || !uuid) return
-      $sockets.send('placed', `session:${session}`, { uuid, token: orderToken(uuid) })
+      if (!joined.code || !uuid) return
+      $sockets.send('placed', `session:${joined.code}`, { uuid, token: orderToken(uuid) })
     },
 
     /** The order this tab placed, for the cart room it shops in. */
@@ -393,7 +394,7 @@ export default (context, inject) => {
   // cart page joins someone's.
   const fromRoute = (route) => {
     const code = String((route.query || {}).session || '').toUpperCase()
-    if (CODE.test(code) && code !== session) setSession(code)
+    if (CODE.test(code) && code !== joined.code) setSession(code)
     const join = String((route.query || {}).join || '').toUpperCase()
     if (CODE.test(join) && join !== room.code) live.joinRoom(join).catch((error) => (room.error = error.message))
   }
@@ -426,7 +427,7 @@ export default (context, inject) => {
       }
     } else settle()
     fromRoute(context.route)
-    if (session) setSession(session)
+    if (joined.code) setSession(joined.code)
   }
   if (window.onNuxtReady) window.onNuxtReady(start)
   else start()

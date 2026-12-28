@@ -50,12 +50,11 @@
         <dd class="m-0 font-mono">{{ shipment === null ? 'none yet' : shipment }} <span class="text-ink-2">· demo courier</span></dd>
       </dl>
 
-      <DruxtDemoNote
-        match="/jsonapi/checkout/"
-        file="nuxt/pages/order/_id.vue"
+      <DruxtExampleNote
+        :path="`/jsonapi/checkout/${$route.params.id}`"
+        file="pages/order/_id.vue"
         body="Drupal's own order, read through commerce_api's checkout resource. It stays readable with the cart token it was placed with, which this browser keeps. The page also follows the order on the live socket, proven by the same cart token, so a state change in Drupal shows here without a reload."
       />
-      <DruxtDemoDrawer :path="`/jsonapi/checkout/${$route.params.id}`" class="mt-4" />
     </template>
   </div>
 </template>

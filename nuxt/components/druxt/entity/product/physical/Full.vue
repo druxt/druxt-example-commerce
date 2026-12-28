@@ -41,7 +41,7 @@
       </div>
 
       <!-- Detail. Sticky beside the gallery only where there is room for it. -->
-      <div class="md:sticky md:top-24">
+      <div class="md:sticky md:top-[calc(6rem+var(--druxt-example-bar-height,0px))]">
         <p v-if="item && item.category" class="font-mono text-11px tracking-wider uppercase text-ink-3 mb-2.5">{{ item.category }}</p>
         <h1 class="text-[clamp(26px,4.6vw,38px)] leading-[1.08] tracking-tight mb-3.5">{{ title }}</h1>
         <p v-if="price" class="font-mono text-24px font-500 mb-4.5">{{ price }}</p>
@@ -86,14 +86,12 @@
           </div>
         </dl>
 
-        <client-only>
-          <DruxtDemoNote
-            class="mt-6"
-            match="/jsonapi/products/"
-            file="nuxt/components/druxt/entity/product/physical/Full.vue"
-            body="The route resolved through decoupled_router to this product, which the catalogue already held. The page made no request of its own."
-          />
-        </client-only>
+        <DruxtExampleNote
+          class="mt-6"
+          match="/jsonapi/products/"
+          file="components/druxt/entity/product/physical/Full.vue"
+          body="The route resolved through decoupled_router to this product, which the catalogue already held. The page made no request of its own."
+        />
       </div>
     </div>
 

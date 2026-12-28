@@ -39,7 +39,7 @@ The pipeline also builds the shop from a clean install and runs it in a browser.
 | [`nuxt/mock/overlays/`](nuxt/mock/overlays)                                                                      | The landing page's layout and text, and the shop's name, as this repository's Drupal sets them |
 | [`nuxt/mock/extension.mjs`](nuxt/mock/extension.mjs)                                                             | The cart, the checkout and the blog's later pages                                              |
 
-`npm run test:mock` in `nuxt/` replays the recording against the first two. Run [`nuxt/mock/record.sh`](nuxt/mock/record.sh) to record the overlay again, after a change to the landing page in `drupal/.devtools/` or a new version of the preset.
+`npm run test:mock` in `nuxt/` replays the recording against the first two. It also checks what `npm run dev:mock` starts. Run [`nuxt/mock/record.sh`](nuxt/mock/record.sh) to record the overlay again, after a change to the landing page in `drupal/.devtools/` or a new version of the preset.
 
 ## Commit messages
 

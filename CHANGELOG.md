@@ -17,6 +17,16 @@ While it does, the usual 0.x reading applies:
 
 ## Unreleased
 
+- The row with the menu and the cart stays in view as a page scrolls, a little
+  lower than at the top. A phone's search goes with the page, and a short window
+  keeps its room. A link into a page stops below the row.
+- A shop that was open while a new version was deployed no longer shows an empty
+  page at the next link. It loads again where the visitor was going, with the
+  cart as it was. The checkout stays as it is.
+- The bar over the shop is the one every Druxt example has. **Try it** has five
+  small changes to make, **Components** shows the code behind each part of a
+  page, and an order's raw JSON:API opens again. Drupal had refused it, as the
+  request left out the token that the order was placed with.
 - Shop together offers a second window where the shop runs in the visitor's own
   browser or computer, as on StackBlitz. The link and its QR code were no use
   to a phone there.

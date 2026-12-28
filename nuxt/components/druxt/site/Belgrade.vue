@@ -1,10 +1,13 @@
 <template>
   <div class="min-h-screen flex flex-col bg-paper-2">
-    <!-- The demo bar from @druxt/demo, themed by components/druxt/demo/BarDefault.vue. -->
-    <DruxtDemoBar :notice="liveNotice" />
+    <!-- What every Druxt example has over it, set by druxtExample in nuxt.config.js. -->
+    <DruxtExampleBar :notice="liveNotice" />
 
-    <header class="sticky top-0 z-40 bg-paper border-b border-line">
-      <div class="wrap h-16 flex items-center gap-[clamp(12px,2.4vw,28px)]">
+    <!-- The row with the menu and the cart stays in view, under the bar. The space
+         above it goes behind the bar, so the row that stays is a little lower.
+         A short window, as when it is zoomed in, keeps its room for the page. -->
+    <header class="[@media(min-height:30rem)]:sticky top-[calc(var(--druxt-example-bar-height,0px)-0.5rem)] z-40 pt-2 bg-paper border-b border-line">
+      <div class="wrap h-14 flex items-center gap-[clamp(12px,2.4vw,28px)]">
         <NuxtLink to="/" class="flex items-center gap-2.25 shrink-0 min-h-11" :aria-label="`${siteName}, home`">
           <DruxtMark class="w-6 h-18px" />
           <span class="text-16px font-700 tracking-tight">{{ siteName }}</span>
@@ -42,10 +45,12 @@
         </button>
       </div>
 
-      <div class="md:hidden px-3.5 pb-2.5">
-        <SiteSearch id="site-search-small" />
-      </div>
     </header>
+
+    <!-- A phone's search goes with the page. -->
+    <div class="md:hidden relative z-30 px-3.5 py-2.5 bg-paper border-b border-line">
+      <SiteSearch id="site-search-small" />
+    </div>
 
     <main class="flex-1 w-full pb-16 md:pb-0">
       <slot name="content" />

@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Change every product card",
+    "body": "Drupal Commerce has the prices, and one Vue file draws every card. Swap the line marked - for the line marked +, and save. The page loads again, with every price large and bold.",
+    "file": "components/ProductCard.vue",
+    "find": "<span v-if=\"price\" class=\"font-mono text-14px font-500\">{{ price }}</span>",
+    "change": "<span v-if=\"price\" class=\"font-mono text-24px font-700\">{{ price }}</span>",
+    "to": "/catalogue",
+    "go": "Go to the catalogue",
+    "spotlight": ".product-card"
+  },
+  {
+    "title": "Change the product page",
+    "body": "Druxt found this file by its name: a product, of the type physical, shown in full. Swap the lines and save. The button on every product's page has your words, and it still fills the cart.",
+    "file": "components/druxt/entity/product/physical/Full.vue",
+    "find": ">{{ soldOut ? 'Out of stock' : added ? 'Added to cart' : `Add to cart · ${price}` }}</button>",
+    "change": ">{{ soldOut ? 'Out of stock' : added ? 'Added to cart' : `Yes please · ${price}` }}</button>",
+    "to": "/products/black-headphones",
+    "go": "Go to a product",
+    "spotlight": "main article button.bg-ink"
+  },
+  {
+    "title": "Lay the blog out in twos",
+    "body": "A Drupal View picks the posts and puts them in order. This file only draws them. Swap the lines and save. The posts under the first one go from three in a row to two. A phone shows one in a row either way.",
+    "file": "components/druxt/view/BlogBlogPage.vue",
+    "find": "<div v-if=\"rest.length\" class=\"grid gap-[clamp(12px,1.6vw,20px)] sm:grid-cols-2 lg:grid-cols-3\">",
+    "change": "<div v-if=\"rest.length\" class=\"grid gap-[clamp(12px,1.6vw,20px)] sm:grid-cols-2\">",
+    "to": "/blog",
+    "go": "Go to the blog",
+    "spotlight": "main .card + .grid"
+  },
+  {
+    "title": "Repaint the shop",
+    "body": "Every component takes its colours from this one list. Swap the lines and save. The footer and the main buttons turn red.",
+    "file": "uno.config.js",
+    "find": "ink: '#101214',",
+    "change": "ink: '#8c1c2b',",
+    "to": "/products/black-headphones",
+    "go": "Go to a product",
+    "spotlight": "footer"
+  },
+  {
+    "title": "See what Drupal sends",
+    "body": "Run it as it is and there is no Drupal here: a mock replays what a real Commerce Kickstart shop answered, and Druxt cannot tell. The link shows the products as Drupal's JSON:API sends them. The file has the line that passes those requests on to it.",
+    "file": "nuxt.config.js",
+    "find": "proxy: { api: true },",
+    "href": "/jsonapi/products/physical",
+    "go": "Open the products as JSON"
+  }
+]

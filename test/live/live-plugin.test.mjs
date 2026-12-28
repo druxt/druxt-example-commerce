@@ -20,7 +20,7 @@ const { dropToken } = await import('../../nuxt/store/cart.js')
 const catalogueStore = await import('../../nuxt/store/catalogue.js')
 
 /** The plugin on a socket that only records, and a store that only records. */
-const start = ({ session = {} } = {}) => {
+const start = ({ session = {}, query = {} } = {}) => {
   const handlers = []
   const loads = []
   const sent = []
@@ -51,7 +51,7 @@ const start = ({ session = {} } = {}) => {
       removeItem: (key) => delete session[key],
     },
   }
-  plugin({ $sockets, store, app: {}, route: {} }, (name, value) => (live = value))
+  plugin({ $sockets, store, app: {}, route: { query } }, (name, value) => (live = value))
   const hear = (type, channel, payload = {}) =>
     [...handlers]
       .filter((entry) => entry.type === type)
@@ -79,6 +79,18 @@ test('a member that reconnects reads the cart once it is back in the room', asyn
   // Another room's answer is not this one's.
   hear('token', 'cart:XYZ789', token)
   assert.equal(loads.length, 2)
+})
+
+test('a session link gives the tab its code, until the session ends', () => {
+  const storage = {}
+  const { live, hear } = start({ session: storage, query: { session: 'abc234' } })
+  assert.equal(live.session, 'ABC234')
+  assert.equal(storage.druxtDemoSession, 'ABC234')
+  hear('error', 'session:XYZ789', { message: 'It has ended.' })
+  assert.equal(live.session, 'ABC234')
+  hear('error', 'session:ABC234', { message: 'It has ended.' })
+  assert.equal(live.session, '')
+  assert.equal(storage.druxtDemoSession, undefined)
 })
 
 /** A tab in a room someone else opened. */

@@ -97,6 +97,11 @@ export default async () => ({
 
   // Plugins to run before rendering page: https://go.nuxtjs.dev/config-plugins
   plugins: [
+    // A page from before a deploy, whose scripts are gone, loads again.
+    '~/plugins/stale.client.js',
+    '~/plugins/anchors.client.js',
+    // The visitor's own cart and orders, for a request that names no token.
+    '~/plugins/cart-token.client.js',
     // The live layer: demo sessions, order rooms and who is looking. Browser
     // only, since it is all about this visitor's socket.
     '~/plugins/live.client.js',
@@ -118,16 +123,16 @@ export default async () => ({
     // it is handed in the URL fragment. Before druxt-site, as on druxtjs.org.
     '@druxt-contrib/node-preview',
     'druxt-site',
-    // The demo layer: bar, notes, overlay. After druxt-site, so the Druxt
-    // client exists when the plugin attaches its request log.
-    '@druxt/demo',
     // The live socket: open pages hear Drupal's purges, and the storefront's
     // own channels (demo sessions, orders, who is looking) run on it. It
     // attaches under `nuxt dev`; server/start.js attaches it in production.
     '@druxt-contrib/sockets',
     localhostListenURL,
-    // The address to open, when a loading page holds the shop's port.
-    '~/scripts/badge.js',
+    // What every Druxt example has: the bar, the guide, the notes and the
+    // overlay. After druxt-site, whose client its request log reads, and after
+    // localhostListenURL, as it gives the address when a loading page holds
+    // the shop's port.
+    '@druxt/example-tools',
   ],
 
   sockets: {
@@ -139,13 +144,33 @@ export default async () => ({
     name: nameFor,
   },
 
-  // The demo layer's links and notice. Styled here by UnoCSS, so the
-  // module's own stylesheet stays out.
-  druxtDemo: {
+  // The bar over the shop, the guide, the notes and the overlay. Set it to
+  // false for the shop alone. guide.json has the guide's steps.
+  druxtExample: {
+    id: 'commerce',
+    name: 'Commerce',
     source: 'https://github.com/druxt/druxt-example-commerce',
-    docs: 'https://druxtjs.org',
-    notice: 'A demo. Carts and orders are real in Drupal, no money moves, and the daily reset wipes them.',
-    css: false,
+    branch: '1.0.x',
+    directory: 'nuxt',
+    stackblitz: 'https://stackblitz.com/github/druxt/druxt-example-commerce/tree/1.0.x',
+    steps: '~/guide.json',
+    // The demo session a visitor joined through its link.
+    status: '~/components/DemoSession.vue',
+    // The shop's own, from uno.config.js.
+    colors: {
+      bar: '#101214',
+      barText: '#ffffff',
+      button: '#7fd4c1',
+      buttonText: '#101214',
+      accent: '#036397',
+      ink: '#101214',
+      mutedInk: '#5b6169',
+      paper: '#ffffff',
+      tint: '#f7f6f3',
+      line: '#e4e2dd',
+      font: "Archivo, 'Helvetica Neue', Arial, sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace",
+    },
   },
 
   // Drupal's login, admin and edit screens on this origin, so an editor's

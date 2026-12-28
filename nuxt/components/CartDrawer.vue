@@ -3,7 +3,7 @@
     <aside
       v-if="open"
       ref="panel"
-      class="fixed z-60 bg-paper flex flex-col inset-x-0 bottom-0 max-h-[86%] border-t border-line-2 shadow-[0_-18px_48px_rgba(16,18,20,0.16)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-105 md:border-t-0 md:border-l md:border-line md:shadow-[-18px_0_48px_rgba(16,18,20,0.12)]"
+      class="fixed z-60 bg-paper flex flex-col inset-x-0 bottom-0 max-h-[86%] border-t border-line-2 shadow-[0_-18px_48px_rgba(16,18,20,0.16)] md:top-[var(--druxt-example-bar-height,0px)] md:bottom-0 md:left-auto md:right-0 md:max-h-none md:w-105 md:border-t-0 md:border-l md:border-line md:shadow-[-18px_0_48px_rgba(16,18,20,0.12)]"
       role="dialog"
       aria-modal="true"
       aria-label="Cart"
@@ -109,6 +109,8 @@ export default {
 
   watch: {
     open(on) {
+      // "Try it" and the code panel are drawn over the page: they wait.
+      this.$druxtExample.away(on)
       if (on) {
         this.$store.dispatch('catalogue/load')
         this.opened = document.activeElement
@@ -133,6 +135,7 @@ export default {
     document.removeEventListener('focusin', this.trap)
     document.removeEventListener('keydown', this.onKey)
     clearInterval(this.timer)
+    if (this.open) this.$druxtExample.away(false)
   },
 
   methods: {

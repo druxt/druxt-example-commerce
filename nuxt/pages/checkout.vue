@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-auto max-w-5xl px-5 py-12 flex flex-col gap-8">
+  <!-- What was typed, and the order that was placed, are only on this page. -->
+  <div data-keep-page class="mx-auto max-w-5xl px-5 py-12 flex flex-col gap-8">
     <header class="flex flex-col gap-2">
       <h1 class="text-3xl">Checkout</h1>
       <ol class="flex flex-wrap gap-x-6 gap-y-1 label-mono list-none p-0 m-0" aria-label="Checkout progress">
@@ -35,7 +36,7 @@
     </div>
 
     <div v-else class="grid gap-8 md:grid-cols-[1fr_20rem] items-start">
-      <section class="flex flex-col gap-6">
+      <section class="min-w-0 flex flex-col gap-6">
         <!-- 1. Contact -->
         <form v-if="step === 0" class="card p-6 flex flex-col gap-4" @submit.prevent="saveEmail">
           <h2 class="text-xl">Contact</h2>
@@ -160,14 +161,11 @@
               <NuxtLink :to="`/order/${placed.id}`" class="btn-primary">Follow the order</NuxtLink>
               <NuxtLink to="/catalogue" class="btn-secondary">Continue shopping</NuxtLink>
             </div>
-            <client-only>
-              <DruxtDemoNote
-                match="/jsonapi/checkout/"
-                file="nuxt/pages/checkout.vue"
-                body="Three writes to commerce_api's checkout resource: the contact and address, the payment instrument for the example gateway, then the payment, which placed the order. This is Drupal's order, as it answered."
-              />
-              <DruxtDemoDrawer :path="`/jsonapi/checkout/${placed.id}`" />
-            </client-only>
+            <DruxtExampleNote
+              :path="`/jsonapi/checkout/${placed.id}`"
+              file="pages/checkout.vue"
+              body="Three writes to commerce_api's checkout resource: the contact and address, the payment instrument for the example gateway, then the payment, which placed the order. This is Drupal's order, as it answered."
+            />
           </template>
         </div>
       </section>
