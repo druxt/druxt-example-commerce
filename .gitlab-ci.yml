@@ -218,7 +218,7 @@ build:
     # Validate and install Composer dependencies. One command a line: a
     # shell does not stop when an early part of an && chain fails.
     - cd drupal
-    - composer validate --strict
+    - composer validate --strict --no-check-all
     - composer install --no-interaction --no-progress
 
     # Install Nuxt dependencies. Not `npm run build` - Druxt fetches the

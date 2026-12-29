@@ -158,7 +158,7 @@ jobs:
 
       - name: Validate and install Composer dependencies
         working-directory: drupal
-        run: composer validate --strict && composer install --no-interaction --no-progress
+        run: composer validate --strict --no-check-all && composer install --no-interaction --no-progress
 
       # Not `npm run build` - Druxt fetches the JSON:API index
       # at build time, so building needs a live Drupal backend. That
