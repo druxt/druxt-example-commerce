@@ -1,7 +1,7 @@
 <template>
   <nav v-if="previous || next" aria-label="Pages" class="flex justify-between gap-4 text-14px font-600">
-    <NuxtLink v-if="previous" :to="previous.to" class="text-accent" @click.native="$emit('input', previous.page)">&larr; Previous page</NuxtLink>
-    <NuxtLink v-if="next" :to="next.to" class="text-accent ml-auto" @click.native="$emit('input', next.page)">Next page &rarr;</NuxtLink>
+    <NuxtLink v-if="previous" :to="previous" class="text-accent">&larr; Previous page</NuxtLink>
+    <NuxtLink v-if="next" :to="next" class="text-accent ml-auto">Next page &rarr;</NuxtLink>
   </nav>
 </template>
 
@@ -21,12 +21,13 @@ export default {
   },
 
   methods: {
-    /** The page a link in the View's answer leads to, or null without one. */
+    /** Where a link in the View's answer leads, or null without one. The View follows the URL. */
     target(rel) {
       const link = ((this.resource || {}).links || {})[rel]
       if (!link) return null
-      const page = Number(new URLSearchParams(link.href.split('?')[1]).get('page')) || 0
-      return { page, to: { query: { ...this.$route.query, page } } }
+      const page = new URLSearchParams(link.href.split('?')[1]).get('page')
+      // The first page has no key, as Druxt writes it.
+      return { query: { ...this.$route.query, page: Number(page) === 0 ? undefined : page } }
     },
   },
 }

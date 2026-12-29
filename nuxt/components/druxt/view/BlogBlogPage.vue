@@ -96,10 +96,11 @@ export default {
   },
 
   mounted() {
-    // A generated site has one file for the blog, with its first page. Ask for
-    // the page the address names.
+    // A generated site has one file for the blog, with its first page. The View
+    // reads the page from the address, but its pager then comes back from that
+    // file and sends the View to the first. So ask for the page after it.
     const page = Number(this.$route.query.page)
-    if (page) this.$emit('input', { filter: {}, page, sort: null })
+    if (page) this.$nextTick(() => this.$emit('input', { filter: {}, page, sort: null }))
   },
 
   computed: {

@@ -201,8 +201,6 @@ export default async () => ({
   // DruxtJS: https://druxtjs.org
   druxt: {
     baseUrl,
-    // Disable deprecated Entity fields.
-    entity: { components: { fields: false }},
     // Proxy JSON:API through Nuxt, so the client uses relative URLs and
     // its requests stay same-origin rather than needing CORS.
     proxy: { api: true },

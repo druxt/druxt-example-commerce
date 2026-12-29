@@ -2,8 +2,8 @@
 
 All notable changes to this starterkit.
 
-**The version tracks Druxt, which is still pre-1.0** (`druxt` 0.24.0,
-`druxt-site` 0.14.3). A starterkit numbered above the framework it
+**The version tracks Druxt, which is still pre-1.0** (`druxt` 0.26.0,
+`druxt-site` 0.16.0). A starterkit numbered above the framework it
 builds on would claim a stability neither has, so this stays on 0.x
 until Druxt reaches 1.0.
 
@@ -50,9 +50,11 @@ While it does, the usual 0.x reading applies:
   the generated site with Drupal's paths proxied on the same origin. Each
   deploy snapshots the fresh store, and a daily cron puts it back. The split
   `staging/` and `production/` frontend and backend environments are gone.
-- Druxt 0.25.0 from the npm `dev` channel, with axios 0.34 and the Vue
-  packages pinned to 2.7.14 through npm `overrides`. The `druxt-site` `fs`
-  patch is rerolled for it.
+- Druxt 0.26.0 and axios 0.35, for the shop and the operator console. The
+  npm `overrides` that held Druxt and Vue in place are gone, and so is the
+  `druxt-site` patch, as its fix is in the release.
+- The browser's forward button brings back the blog's second page. It changed
+  the address and left the first page's posts.
 
 ## 0.3.0 (2026-08-21)
 

@@ -10,7 +10,6 @@
     "start": "nuxt start",
     "generate": "nuxt generate",
     "css:belgrade": "node scripts/build-belgrade-layout.mjs",
-    "postinstall": "patch-package",
     "serve": "node server/start.js",
     "dev:mock": "node scripts/dev.mjs",
     "test:mock": "node --test mock/overlay.test.mjs scripts/start.test.mjs"
@@ -19,17 +18,15 @@
     "@druxt-contrib/node-preview": "^0.1.0",
     "@druxt-contrib/sockets": "file:vendor/druxt-sockets",
     "@druxt/example-tools": "1.0.0-alpha.1",
-    "axios": "^0.34.0",
+    "axios": "^0.35.0",
     "bootstrap-vue": "^2.22.0",
     "core-js": "3.25.1",
     "dotenv": "^16.0.3",
-    "druxt-site": "0.15.0-dev.20261011015353",
-    "druxt-views": "0.23.0-dev.20261011015353",
+    "druxt-site": "^0.16.0",
+    "druxt-views": "^0.24.0",
     "node-fetch": "^2.6.7",
     "nuxt": "2.15.8",
     "qrcode": "^1.5.4",
-    "vue-server-renderer": "2.7.14",
-    "vue-template-compiler": "2.7.14",
     "ws": "8.23.0"
   },
   "devDependencies": {
@@ -39,23 +36,8 @@
     "bootstrap": "^5.3.8",
     "decoupled-drupal-mock": "1.0.0-alpha.7",
     "decoupled-drupal-mock-commerce": "1.0.0-alpha.7",
-    "patch-package": "^8.0.1",
     "postcss": "8.4.16",
     "sass": "^1.32.13",
     "unocss": "^0.58.9"
-  },
-  "overrides": {
-    "druxt": "0.25.0-dev.20261011015353",
-    "druxt-blocks": "0.18.0-dev.20261011015353",
-    "druxt-breadcrumb": "0.18.0-dev.20261011015353",
-    "druxt-entity": "0.29.0-dev.20261011015353",
-    "druxt-menu": "0.22.0-dev.20261011015353",
-    "druxt-router": "0.32.0-dev.20261011015353",
-    "druxt-schema": "0.12.0-dev.20261011015353",
-    "druxt-views": "0.23.0-dev.20261011015353",
-    "axios": "^0.34.0",
-    "vue": "2.7.14",
-    "vue-server-renderer": "2.7.14",
-    "vue-template-compiler": "2.7.14"
   }
 }

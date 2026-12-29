@@ -268,15 +268,8 @@ const blogPage = ({ drupal, url, headers }, page) => {
 }
 
 const answer = (request, next) => {
-  const { method, route, query, url, drupal, headers } = request
+  const { method, route, query } = request
   if (method !== 'GET') return next()
-  // Druxt looks a page up with its query, which Drupal's router leaves out.
-  const [path, more] = (query.path || '').split('?')
-  if (route === '/router/translate-path' && more !== undefined) {
-    const plain = new URL(url)
-    plain.searchParams.set('path', path)
-    return drupal.handle('GET', plain.href, headers)
-  }
   if (route === '/jsonapi/views/blog/blog_page' && /^\d+$/.test(query.page || '')) return blogPage(request, Number(query.page))
   return next()
 }

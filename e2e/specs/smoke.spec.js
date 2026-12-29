@@ -89,6 +89,24 @@ test('the blog opens a post', async ({ page }) => {
   await expect(heading(page, 'Our Favs This Month')).toBeVisible()
 })
 
+test('the blog keeps its page in the address', async ({ page }) => {
+  const newest = page.getByRole('link', { name: /Our Favs This Month/ })
+  const older = page.getByRole('link', { name: /Thoughtful Gift Ideas/ })
+  // A shared link opens the page it names, and the address stays as it was.
+  await page.goto('/blog?page=1')
+  await expect(older.first()).toBeVisible()
+  await expect(newest).toHaveCount(0)
+  await expect(page).toHaveURL(/\/blog\?page=1$/)
+  await page.getByRole('link', { name: /Previous page/ }).click()
+  await expect(newest.first()).toBeVisible()
+  await expect(page).toHaveURL(/\/blog$/)
+  await page.goBack()
+  await expect(older.first()).toBeVisible()
+  await page.goForward()
+  await expect(newest.first()).toBeVisible()
+  await expect(older).toHaveCount(0)
+})
+
 test('a page is whole before any script runs', async ({ page }) => {
   // What a crawler and a reader with scripts off both get.
   const response = await page.request.get('/blog')

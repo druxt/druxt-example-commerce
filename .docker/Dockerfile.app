@@ -2,16 +2,14 @@
 # package-lock.json and declares npm in packageManager.
 
 # Only what the install reads, so a code change reuses the installed
-# dependencies. patch-package runs from postinstall, so the patches come too,
-# with the vendored packages the file: dependencies point at, and .npmrc: the
-# lock was made with its install-links, and `npm ci` refuses it without them.
+# dependencies. That includes the vendored packages, which the file:
+# dependencies point at, and .npmrc: the lock was made with its install-links,
+# and `npm ci` refuses it without them.
 FROM uselagoon/node-20-builder:26.8.0 AS manifests
 COPY ./nuxt/ /nuxt/
 RUN mkdir /manifests && cd /nuxt \
   && cp package.json package-lock.json .npmrc /manifests/ \
-  && for dir in patches vendor; do \
-    if [ -d "$dir" ]; then cp -R "$dir" "/manifests/$dir"; fi; \
-  done
+  && cp -R vendor /manifests/vendor
 
 FROM uselagoon/node-20-builder:26.8.0 AS deps
 COPY --from=manifests /manifests /app/
