@@ -1,10 +1,6 @@
 <template>
-  <component
-    :is="external ? 'a' : 'NuxtLink'"
-    v-if="path"
-    v-bind="external ? { href: path, rel: 'noopener', target: '_blank' } : { to: path }"
-    class="btn-primary"
-  >{{ title }}</component>
+  <NuxtLink v-if="link && link.to" :to="link.to" class="btn-primary">{{ title }}</NuxtLink>
+  <a v-else-if="link" :href="link.href" rel="noopener" target="_blank" class="btn-primary">{{ title }}</a>
 </template>
 
 <script>
@@ -15,9 +11,8 @@ export default {
   mixins: [inlineBlock],
   computed: {
     cta: ({ attrs }) => attrs.cklb_cta || {},
-    path() { return this.linkPath(this.cta) },
+    link() { return this.linkTo(this.cta) },
     title: ({ cta }) => cta.title || 'Find out more',
-    external: ({ path }) => !!path && /^https?:\/\//.test(path),
   },
 }
 </script>

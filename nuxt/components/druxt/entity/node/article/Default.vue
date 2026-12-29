@@ -71,52 +71,36 @@ import { postDate } from '~/lib/dates'
 
 const formatDate = (iso) => postDate(iso, 'long')
 
+// The resource a relationship names, among those that came with the answer.
+const findIncluded = (doc, ref) =>
+  ref ? ((doc || {}).included || []).find((r) => r.id === ref.id && r.type === ref.type) : undefined
+
 // A blog post: Kickstart's article bundle with its image and tags.
 export default {
   name: 'DruxtEntityNodeArticleDefault',
 
   mixins: [DruxtEntityMixin],
 
-  data: () => ({ image: '', imageAlt: '', tags: [], more: [] }),
+  // The image's file and the tags come with the post, in `entity.included`. In
+  // a preview they are the unsaved ones.
+  druxt: { query: { include: ['field_image', 'field_tags'] } },
+
+  data: () => ({ more: [] }),
 
   async fetch() {
-    // A preview's image and tags are the unsaved ones the preview seeded into
-    // the store, read through the previewed node's own relationships. A saved
-    // post takes them in one request.
-    const previewing = (this.$store.state.druxtNodePreview || {}).active
-    const own = previewing
-      ? this.fromPreview()
-      : this.$store.dispatch('druxt/getCollection', {
-        type: 'node--article',
-        query: new DrupalJsonApiParams().addFilter('id', this.entity.id).addInclude(['field_image', 'field_tags']),
-      })
-    const [self, latest] = await Promise.all([
-      own,
-      this.$store.dispatch('druxt/getCollection', {
-        type: 'node--article',
-        query: new DrupalJsonApiParams()
-          .addFilter('status', '1')
-          .addFilter('id', this.entity.id, '<>')
-          .addSort('created', 'DESC')
-          .addPageLimit(2)
-          .addInclude(['field_image']),
-      }),
-    ])
+    const latest = await this.$store.dispatch('druxt/getCollection', {
+      type: 'node--article',
+      query: new DrupalJsonApiParams()
+        .addFilter('status', '1')
+        .addFilter('id', this.entity.id, '<>')
+        .addSort('created', 'DESC')
+        .addPageLimit(2)
+        .addInclude(['field_image']),
+    })
 
-    const resolve = (doc) => (ref) => (ref ? (doc.included || []).find((r) => r.id === ref.id && r.type === ref.type) : undefined)
-
-    const node = (self.data || [])[0] || {}
-    const find = resolve(self)
-    const rels = node.relationships || {}
-    const file = find((rels.field_image || {}).data)
-    this.image = (((file || {}).attributes || {}).uri || {}).url || ''
-    this.imageAlt = ((rels.field_image || {}).data || {}).meta?.alt || ''
-    this.tags = ((rels.field_tags || {}).data || []).map((ref) => ((find(ref) || {}).attributes || {}).name).filter(Boolean)
-
-    const findLatest = resolve(latest)
     this.more = (latest.data || []).map((n) => {
       const attrs = n.attributes || {}
-      const img = findLatest(((n.relationships || {}).field_image || {}).data)
+      const img = findIncluded(latest, ((n.relationships || {}).field_image || {}).data)
       return {
         id: n.id,
         title: attrs.title,
@@ -128,23 +112,20 @@ export default {
     })
   },
 
-  methods: {
-    // The previewed node as a one-item collection, its includes from the store.
-    async fromPreview() {
-      const rels = (this.entity || {}).relationships || {}
-      const refs = [(rels.field_image || {}).data, ...((rels.field_tags || {}).data || [])].filter((r) => r && r.id)
-      const docs = await Promise.all(refs.map((r) => this.$store.dispatch('druxt/getResource', { type: r.type, id: r.id })))
-      return { data: [this.entity], included: docs.map((d) => (d || {}).data).filter(Boolean) }
-    },
-  },
-
   head() {
     return { title: this.title }
   },
 
   computed: {
     attrs: ({ entity }) => (entity || {}).attributes || {},
+    rels: ({ entity }) => (entity || {}).relationships || {},
     title: ({ attrs }) => attrs.title || '',
+    imageRef: ({ rels }) => (rels.field_image || {}).data,
+    image: ({ entity, imageRef }) => (((findIncluded(entity, imageRef) || {}).attributes || {}).uri || {}).url || '',
+    imageAlt: ({ imageRef }) => ((imageRef || {}).meta || {}).alt || '',
+    tags: ({ entity, rels }) => ((rels.field_tags || {}).data || [])
+      .map((ref) => ((findIncluded(entity, ref) || {}).attributes || {}).name)
+      .filter(Boolean),
     date: ({ attrs }) => formatDate(attrs.created),
     body: ({ attrs }) => (attrs.body || {}).processed || '',
     minutes: ({ body }) => {

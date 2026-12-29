@@ -8,5 +8,7 @@
 <script>
 export default {
   name: 'DruxtNodePreviewArticle',
+  // The preview passes its document and more, which would render on the element.
+  inheritAttrs: false,
 }
 </script>

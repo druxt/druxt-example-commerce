@@ -30,6 +30,20 @@ test('the front page is the one laid out in Drupal', async ({ page }) => {
   ).toBeVisible()
 })
 
+test("the front page keeps the editor's products and links", async ({ page }) => {
+  await page.goto('/')
+  const rail = page
+    .getByRole('tabpanel', { name: 'New products' })
+    .getByRole('heading', { level: 3 })
+  await expect(rail).toHaveText(['Dining Armchair in Pink', 'Side Table', 'Basic Bar Stool'])
+  await expect(page.getByRole('link', { name: 'Meet Centarro' })).toHaveAttribute(
+    'href',
+    'https://www.centarro.io/'
+  )
+  await page.getByRole('link', { name: 'Visit catalog' }).click()
+  await expect(heading(page, 'Catalogue')).toBeVisible()
+})
+
 test('the catalogue opens a product', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Catalogue', exact: true }).first().click()

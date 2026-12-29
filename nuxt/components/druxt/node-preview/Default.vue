@@ -9,6 +9,8 @@
 <script>
 export default {
   name: 'DruxtNodePreviewDefault',
+  // The preview passes its document and more, which would render on the element.
+  inheritAttrs: false,
   props: {
     entity: { type: Object, required: true },
   },
