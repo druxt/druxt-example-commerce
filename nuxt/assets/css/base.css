@@ -20,6 +20,8 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* A border utility sets a width and a colour, and takes the line from here. */
+  border: 0 solid;
 }
 
 html {
@@ -69,7 +71,7 @@ img {
   display: block;
 }
 
-button { font: inherit; color: inherit; }
+button { font: inherit; color: inherit; background: none; }
 
 /* Keyboard users must always be able to see where they are. The whole flow
    from home to a placed order has to be operable without a mouse. */
