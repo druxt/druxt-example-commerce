@@ -30,6 +30,13 @@ While it does, the usual 0.x reading applies:
   small changes to make, **Components** shows the code behind each part of a
   page, and an order's raw JSON:API opens again. Drupal had refused it, as the
   request left out the token that the order was placed with.
+- Search engines and share cards read each page properly. Every page names its
+  own address, title, description and picture, and products and posts carry
+  structured data. The home page no longer names `/frontpage`, which did not
+  exist. Each build writes `robots.txt`, `sitemap.xml`, `llms.txt` and
+  `llms-full.txt`. The cart, checkout and orders ask not to be indexed.
+- `/products` and `/frontpage`, Drupal's own names, redirect to the shop's
+  pages.
 - Shop together offers a second window where the shop runs in the visitor's own
   browser or computer, as on StackBlitz. The link and its QR code were no use
   to a phone there.
