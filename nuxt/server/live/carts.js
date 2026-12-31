@@ -5,6 +5,9 @@
  * and the checkout that closes the room, checked against the room's own
  * token. The token is never broadcast and never in a URL.
  *
+ * Drupal is asked about the cart before each join. The news that it was bought
+ * can be lost with the page that had it, and the token reads the order.
+ *
  * Drupal has no smaller grant than the token, and the hub cannot take one
  * back. A guest who kept a copy can still use this one cart, and read the
  * order it becomes. Nothing later: the browsers in the room drop the token
@@ -15,8 +18,11 @@ const { UUID } = require('./drupal')
 
 // How long a room waits for its owner to join before it is forgotten.
 const UNJOINED_MS = 60000
+// How often Drupal is asked about a cart before a join is refused, and how far
+// apart, in ms. The browser waits ten seconds for its answer.
+const CHECKS = 3
 
-const cartHandler = ({ orderForToken, drupalUrl, rand, log = () => {}, setTimer = setTimeout } = {}) => {
+const cartHandler = ({ orderForToken, drupalUrl, rand, log = () => {}, setTimer = setTimeout, checkMs = 500 } = {}) => {
   const rooms = new Map()
   const codes = new Set()
 
@@ -30,12 +36,33 @@ const cartHandler = ({ orderForToken, drupalUrl, rand, log = () => {}, setTimer 
     codes.delete(code)
   }
 
+  // The room's order, or null while Drupal does not answer for it.
+  const orderOf = async (room) => {
+    for (let n = 1; ; n++) {
+      const order = await orderForToken(drupalUrl, room.order, room.token)
+      if (order || n === CHECKS) return order
+      await new Promise((resolve) => setTimeout(resolve, checkMs))
+    }
+  }
+
   const handler = {
-    join(hub, channel, client) {
+    async join(hub, channel, client) {
       const code = channel.slice('cart:'.length)
       if (code === 'new') return
       const room = isCode(code) && rooms.get(code)
       if (!room) return fail(hub, client, channel, 'That room has ended.')
+      const order = await orderOf(room)
+      // Whoever left while Drupal was asked is told nothing.
+      if (!hub.members(channel).some((m) => m.id === client.id)) return
+      if (order && order.state !== 'draft' && rooms.get(code) === room) {
+        end(code)
+        log(`cart room ${code} closed: order ${order.number} was placed`)
+        hub.broadcast(channel, 'closed', { uuid: order.id, number: order.number })
+      }
+      if (rooms.get(code) !== room) return fail(hub, client, channel, 'That room has ended.')
+      if (!order) {
+        return fail(hub, client, channel, 'The cart could not be checked. Try again in a moment.')
+      }
       hub.send(client, 'token', channel, {
         token: room.token,
         order: room.order,
@@ -57,11 +84,14 @@ const cartHandler = ({ orderForToken, drupalUrl, rand, log = () => {}, setTimer 
       const code = channel.slice('cart:'.length)
       if (code === 'new' && type === 'open') {
         const token = String(payload.token || '')
-        if (!token) return fail(hub, client, channel, 'No cart to share.')
+        // Which cart it is, to ask Drupal about, and so that a guest's tab can
+        // tell it from a new one.
+        const order = payload.order
+        if (!token || !UUID.test(order || '')) {
+          return fail(hub, client, channel, 'No cart to share.')
+        }
         const next = roomCode(codes, rand)
         codes.add(next)
-        // Which cart it is, so that a guest's tab can tell it from a new one.
-        const order = UUID.test(payload.order || '') ? payload.order : ''
         const room = { code: next, token, order, owner: client.id, opened: Date.now() }
         rooms.set(next, room)
         // Only a leave ends a room, so one whose owner closed the tab before

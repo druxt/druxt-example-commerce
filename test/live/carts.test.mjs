@@ -4,20 +4,30 @@ import { cartHandler } from '../../nuxt/server/live/carts.js'
 import { fakeHub, client, errorsTo } from './fake-hub.mjs'
 
 const UUID = '0f1a1b1c-0000-4000-8000-000000000001'
-const orderForToken = async (url, uuid, token) =>
-  token === 'owner-cart' ? { id: uuid, number: '21', state: 'fulfillment' } : null
+// Drupal's answer for the room's cart, which is a cart until it is bought.
+const drupal = (state = 'draft') => {
+  const order = { state }
+  return {
+    order,
+    orderForToken: async (url, uuid, token) =>
+      token === 'owner-cart' && order.state ? { id: uuid, number: '21', state: order.state } : null,
+  }
+}
+const { orderForToken } = drupal()
 const setup = () => {
   const hub = fakeHub()
+  const { order, orderForToken } = drupal()
   const { handler, rooms } = cartHandler({
     orderForToken,
     drupalUrl: 'http://drupal',
     rand: () => 0.1,
+    checkMs: 1,
   })
-  return { hub, handler, rooms }
+  return { hub, handler, rooms, order }
 }
 const open = async ({ hub, handler }, owner) => {
   await hub.enter(handler, 'cart:new', owner)
-  await handler.message(hub, 'cart:new', owner, 'open', { token: 'owner-cart' })
+  await handler.message(hub, 'cart:new', owner, 'open', { token: 'owner-cart', order: UUID })
   return hub.sent.find((m) => m.to === owner.id && m.type === 'room').payload.code
 }
 
@@ -93,6 +103,7 @@ test('changes name who did it and a placement closes the room', async () => {
   await s.handler.message(s.hub, `cart:${code}`, guest, 'placed', { uuid: 'not-a-uuid' })
   assert.deepEqual(errorsTo(s.hub, 'g'), ['No such order.'])
   assert.ok(s.rooms.get(code))
+  s.order.state = 'fulfillment'
   await s.handler.message(s.hub, `cart:${code}`, owner, 'placed', { uuid: UUID })
   const closed = s.hub.sent.find((m) => m.type === 'closed')
   assert.deepEqual(closed.payload, { uuid: UUID, number: '21', by: 'o', byName: 'o' })
@@ -104,14 +115,15 @@ test('changes name who did it and a placement closes the room', async () => {
 test('a placement the token does not own is refused', async () => {
   const hub = fakeHub()
   const { handler, rooms } = cartHandler({
-    orderForToken: async () => null,
+    orderForToken: async (url, uuid) => (uuid === UUID ? { id: uuid, state: 'draft' } : null),
     drupalUrl: 'http://drupal',
     rand: () => 0.1,
+    checkMs: 1,
   })
   const owner = client('o')
   const code = await open({ hub, handler }, owner)
   await hub.enter(handler, `cart:${code}`, owner)
-  await handler.message(hub, `cart:${code}`, owner, 'placed', { uuid: UUID })
+  await handler.message(hub, `cart:${code}`, owner, 'placed', { uuid: UUID.replace(/1$/, '2') })
   assert.deepEqual(errorsTo(hub, 'o'), ['That order is not this cart.'])
   assert.ok(rooms.get(code))
 })
@@ -122,6 +134,7 @@ test('a cart that is not bought yet does not close its room', async () => {
     orderForToken: async (url, uuid) => ({ id: uuid, number: null, state: 'draft' }),
     drupalUrl: 'http://drupal',
     rand: () => 0.1,
+    checkMs: 1,
   })
   const owner = client('o')
   const code = await open({ hub, handler }, owner)
@@ -158,6 +171,7 @@ test('an order placed from two phones at once closes the room once', async () =>
   await s.hub.enter(s.handler, `cart:${code}`, owner)
   const guest = client('g')
   await s.hub.enter(s.handler, `cart:${code}`, guest)
+  s.order.state = 'fulfillment'
   await Promise.all([
     s.handler.message(s.hub, `cart:${code}`, owner, 'placed', { uuid: UUID }),
     s.handler.message(s.hub, `cart:${code}`, guest, 'placed', { uuid: UUID }),
@@ -201,18 +215,55 @@ test('a room nobody joins is forgotten, and one somebody joined is kept', async 
   assert.ok(rooms.get(kept))
 })
 
-test('a room tells who joins which cart it is, when its owner named one', async () => {
-  for (const [named, told] of [
-    [UUID, UUID],
-    ['not-a-uuid', ''],
-    [undefined, ''],
-  ]) {
-    const s = setup()
-    const owner = client('o')
-    await s.hub.enter(s.handler, 'cart:new', owner)
-    await s.handler.message(s.hub, 'cart:new', owner, 'open', { token: 'owner-cart', order: named })
-    const { code } = s.hub.sent.find((m) => m.type === 'room').payload
-    await s.hub.enter(s.handler, `cart:${code}`, client('g'))
-    assert.equal(s.hub.sent.find((m) => m.to === 'g' && m.type === 'token').payload.order, told)
+test('a room tells who joins which cart it is, and does not open without one', async () => {
+  const s = setup()
+  const code = await open(s, client('o'))
+  await s.hub.enter(s.handler, `cart:${code}`, client('g'))
+  assert.equal(s.hub.sent.find((m) => m.to === 'g' && m.type === 'token').payload.order, UUID)
+  for (const order of ['not-a-uuid', undefined]) {
+    await s.handler.message(s.hub, 'cart:new', client('n'), 'open', { token: 'owner-cart', order })
   }
+  assert.deepEqual(errorsTo(s.hub, 'n'), ['No cart to share.', 'No cart to share.'])
+  assert.equal(s.rooms.size, 1)
+})
+
+test('a cart bought unheard admits nobody, and closes the room for those in it', async () => {
+  const s = setup()
+  const owner = client('o')
+  const code = await open(s, owner)
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  s.order.state = 'fulfillment'
+  await s.hub.enter(s.handler, `cart:${code}`, client('late'))
+  assert.equal(s.hub.sent.filter((m) => m.to === 'late' && m.type === 'token').length, 0)
+  assert.deepEqual(errorsTo(s.hub, 'late'), ['That room has ended.'])
+  const closed = s.hub.sent.filter((m) => m.type === 'closed')
+  assert.deepEqual(
+    closed.map((m) => m.payload.uuid),
+    [UUID]
+  )
+  assert.equal(s.rooms.get(code), undefined)
+})
+
+test('a cart that Drupal does not answer for is not handed over, and its room stays', async () => {
+  const s = setup()
+  const owner = client('o')
+  const code = await open(s, owner)
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  s.order.state = ''
+  await s.hub.enter(s.handler, `cart:${code}`, client('g'))
+  assert.equal(s.hub.sent.filter((m) => m.to === 'g' && m.type === 'token').length, 0)
+  assert.deepEqual(errorsTo(s.hub, 'g'), ['The cart could not be checked. Try again in a moment.'])
+  assert.ok(s.rooms.get(code))
+})
+
+test('a visitor who leaves during the check is not told the token', async () => {
+  const s = setup()
+  const owner = client('o')
+  const code = await open(s, owner)
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  const guest = client('g')
+  const entering = s.hub.enter(s.handler, `cart:${code}`, guest)
+  await s.hub.exit(s.handler, `cart:${code}`, guest)
+  await entering
+  assert.equal(s.hub.sent.filter((m) => m.to === 'g').length, 0)
 })
