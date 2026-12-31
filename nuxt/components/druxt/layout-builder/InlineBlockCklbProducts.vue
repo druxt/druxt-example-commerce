@@ -49,7 +49,10 @@ export default {
     await inlineBlock.fetch.call(this)
 
     const refs = (((this.block || {}).relationships || {}).cklb_products || {}).data || []
-    if (!refs.length) return
+    if (!refs.length) {
+      this.products = []
+      return
+    }
 
     // Group by resource type before fetching. The blocks do not all reference
     // the same product bundle: "New products" and "Best sellers" are

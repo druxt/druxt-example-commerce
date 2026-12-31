@@ -56,7 +56,9 @@ While it does, the usual 0.x reading applies:
 - The browser's forward button brings back the blog's second page. It changed
   the address and left the first page's posts.
 - The products in a row on the front page are in the order an editor gave them.
-- A Layout Builder block shows a change made in Drupal while the page is open.
+- A Layout Builder block shows a change made in Drupal while the page is open. It
+  tries again if Drupal does not answer at first, and a row of products that is
+  emptied no longer keeps its old cards.
 - A Layout Builder link works for an address on another site in the banner, and
   for a page picked by its title on a Drupal before 11.4.
 
