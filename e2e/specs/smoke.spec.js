@@ -131,6 +131,22 @@ test('a page is whole before any script runs', async ({ page }) => {
   expect(html).toMatch(/<a [^>]*href="\/blog\/lifestyle\/our-favs-month"/)
 })
 
+// Read from the server's answer, as a search engine does.
+test('each page names its own address on the shop', async ({ request }) => {
+  const product = '/products/black-headphones'
+  for (const [path, address] of [
+    ['/', '/'],
+    ['/blog', '/blog'],
+    [product, product],
+  ]) {
+    const html = await (await request.get(path)).text()
+    const [link] = html.match(/<link[^>]*rel="canonical"[^>]*>/) || ['']
+    const href = (link.match(/href="([^"]+)"/) || [])[1]
+    expect(new URL(href).pathname, path).toBe(address)
+    expect(href, path).not.toContain('/frontpage')
+  }
+})
+
 test('two windows share a cart', async ({ page, context }) => {
   await page.goto('/products/black-headphones')
   await page

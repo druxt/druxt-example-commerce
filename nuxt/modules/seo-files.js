@@ -37,13 +37,16 @@ export default function () {
     if (!(errors || []).length) written.add(route)
   })
 
-  // Registered after druxt-site, whose router module adds the route.
-  this.extendRoutes((routes) => {
-    for (const route of routes) {
-      if (String(route.name || '').startsWith('druxt-router')) {
-        route.component = path.resolve(this.options.srcDir, 'components/DruxtPage.vue')
+  // Druxt's router adds its routes once every module is loaded. This hook is
+  // registered after druxt-site's, so it runs after it and finds them.
+  this.nuxt.hook('modules:done', () => {
+    this.extendRoutes((routes) => {
+      for (const route of routes) {
+        if (String(route.name || '').startsWith('druxt-router')) {
+          route.component = path.resolve(this.options.srcDir, 'components/DruxtPage.vue')
+        }
       }
-    }
+    })
   })
 
   this.nuxt.hook('generate:extendRoutes', async (routes) => {
