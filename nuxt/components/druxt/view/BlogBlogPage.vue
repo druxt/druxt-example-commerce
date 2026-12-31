@@ -45,13 +45,11 @@
 
     <p v-if="!posts.length && !$fetchState.pending" class="label-mono">No posts yet.</p>
 
-    <client-only>
-      <DruxtDemoNote
-        match="/jsonapi/views/blog/blog_page"
-        file="nuxt/components/druxt/view/BlogBlogPage.vue"
-        body="Kickstart's blog View, read through JSON:API Views. The View decides which posts and in what order; the cards come from one request for their images and tags."
-      />
-    </client-only>
+    <DruxtExampleNote
+      match="/jsonapi/views/blog/blog_page"
+      file="components/druxt/view/BlogBlogPage.vue"
+      body="Kickstart's blog View, read through JSON:API Views. The View decides which posts and in what order; the cards come from one request for their images and tags."
+    />
   </div>
 </template>
 

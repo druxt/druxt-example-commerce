@@ -31,13 +31,11 @@
         <li v-for="tag in tags" :key="tag" class="font-mono text-11px tracking-wide uppercase border border-solid border-line-2 rounded-full px-3 py-1 text-ink-2">{{ tag }}</li>
       </ul>
 
-      <client-only>
-        <DruxtDemoNote
-          match="/jsonapi/node/article"
-          file="nuxt/components/druxt/entity/node/article/Default.vue"
-          body="A Drupal article, found by its path through Decoupled Router and rendered by a Vue component chosen for its bundle."
-        />
-      </client-only>
+      <DruxtExampleNote
+        :match="`/jsonapi/node/article/${entity.id}`"
+        file="components/druxt/entity/node/article/Default.vue"
+        body="A Drupal article, found by its path through Decoupled Router and rendered by a Vue component chosen for its bundle."
+      />
     </div></div>
 
     <section v-if="more.length" class="wrap mt-[clamp(48px,7vw,80px)] flex flex-col gap-5" aria-labelledby="keep-reading">

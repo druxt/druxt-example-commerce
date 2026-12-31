@@ -10,7 +10,7 @@
  * the mock stops. No tax, promotion or delivery rate is worked out: the
  * recorded store has none for these products.
  *
- * Loaded by `decoupled-drupal-mock serve --extension`: scripts/start.mjs.
+ * Loaded by `decoupled-drupal-mock serve --extension`: scripts/shop.mjs.
  */
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'

@@ -66,6 +66,7 @@ makedirs
 mbstring
 namelist
 netcat
+networkidle
 neue
 ngrok
 nohup

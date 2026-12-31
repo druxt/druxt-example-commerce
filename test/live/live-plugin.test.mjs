@@ -20,7 +20,7 @@ const { dropToken } = await import('../../nuxt/store/cart.js')
 const catalogueStore = await import('../../nuxt/store/catalogue.js')
 
 /** The plugin on a socket that only records, and a store that only records. */
-const start = ({ session = {} } = {}) => {
+const start = ({ session = {}, query = {} } = {}) => {
   const handlers = []
   const loads = []
   const sent = []
@@ -51,7 +51,7 @@ const start = ({ session = {} } = {}) => {
       removeItem: (key) => delete session[key],
     },
   }
-  plugin({ $sockets, store, app: {}, route: {} }, (name, value) => (live = value))
+  plugin({ $sockets, store, app: {}, route: { query } }, (name, value) => (live = value))
   const hear = (type, channel, payload = {}) =>
     [...handlers]
       .filter((entry) => entry.type === type)
@@ -79,6 +79,32 @@ test('a member that reconnects reads the cart once it is back in the room', asyn
   // Another room's answer is not this one's.
   hear('token', 'cart:XYZ789', token)
   assert.equal(loads.length, 2)
+})
+
+test('the cart is read again when someone else joins, and not when someone leaves', async () => {
+  const { live, loads, hear } = start()
+  const joined = live.joinRoom('ABC234')
+  hear('token', 'cart:ABC234', { token: 'shared', owner: 'them', members: [] })
+  await joined
+  const members = [{ id: 'them' }, { id: 'me' }]
+  hear('members', 'cart:ABC234', { members, joined: 'me' })
+  hear('members', 'cart:ABC234', { members })
+  assert.equal(loads.length, 1)
+  // In the room already: their page loaded again.
+  hear('members', 'cart:ABC234', { members, joined: 'them' })
+  assert.equal(loads.length, 2)
+})
+
+test('a session link gives the tab its code, until the session ends', () => {
+  const storage = {}
+  const { live, hear } = start({ session: storage, query: { session: 'abc234' } })
+  assert.equal(live.session, 'ABC234')
+  assert.equal(storage.druxtDemoSession, 'ABC234')
+  hear('error', 'session:XYZ789', { message: 'It has ended.' })
+  assert.equal(live.session, 'ABC234')
+  hear('error', 'session:ABC234', { message: 'It has ended.' })
+  assert.equal(live.session, '')
+  assert.equal(storage.druxtDemoSession, undefined)
 })
 
 /** A tab in a room someone else opened. */

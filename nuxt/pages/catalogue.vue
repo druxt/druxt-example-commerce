@@ -25,7 +25,7 @@
     </div>
 
     <div class="flex flex-wrap items-start gap-[clamp(20px,2.4vw,32px)]">
-      <aside class="hidden md:flex flex-[0_1_212px] min-w-190px sticky top-24 flex-col gap-6.5" aria-label="Filters">
+      <aside class="hidden md:flex flex-[0_1_212px] min-w-190px lg:sticky top-[calc(6rem+var(--druxt-example-bar-height,0px))] flex-col gap-6.5" aria-label="Filters">
         <fieldset v-for="g in groups" :key="g.key" class="border-0 m-0 p-0">
           <legend class="font-mono text-10px tracking-widest uppercase text-ink-3 mb-3">{{ g.label }}</legend>
           <label
@@ -41,13 +41,11 @@
         <button type="button" class="h-11 bg-paper border border-line rounded text-13px font-500 text-ink-2 hover:border-ink hover:text-ink" @click="clear">
           Clear filters
         </button>
-        <client-only>
-          <DruxtDemoNote
-            match="/jsonapi/products/physical"
-            file="nuxt/store/catalogue.js"
-            body="Three requests at render time fetched the products, the books and the collection tree, each with its variations and images. Facets, search and sorting filter that collection in the browser, with no request."
-          />
-        </client-only>
+        <DruxtExampleNote
+          match="/jsonapi/products/physical"
+          file="store/catalogue.js"
+          body="Three requests at render time fetched the products, the books and the collection tree, each with its variations and images. Facets, search and sorting filter that collection in the browser, with no request."
+        />
       </aside>
 
       <div class="flex-[1_1_520px] min-w-0">

@@ -131,3 +131,52 @@ test('two windows share a cart', async ({ page, context }) => {
     .click()
   await expect(cart.getByText('$99.98').first()).toBeVisible()
 })
+
+test('a page from before a deploy loads again, and the cart is still there', async ({ page }) => {
+  await page.goto('/products/black-headphones')
+  await page
+    .getByRole('button', { name: /add to cart/i })
+    .first()
+    .click()
+  const cart = page.getByRole('dialog', { name: 'Cart' })
+  await expect(cart.getByRole('link', { name: 'Black Headphones' }).first()).toBeVisible()
+  await page.goto('/catalogue')
+  await page.waitForLoadState('networkidle')
+  // The dev server's scripts have no hash in their names, and no deploy.
+  const dev = await page.locator('script[src$="/_nuxt/app.js"]').count()
+  test.skip(dev > 0, 'only a built shop has scripts that a deploy takes away')
+  // The new build does not have the next script that the open page asks for.
+  let gone = 0
+  await page.route(/\/_nuxt\/[0-9a-f]+\.js$/, (route) =>
+    gone++ ? route.continue() : route.fulfill({ status: 404 })
+  )
+  await page.getByRole('link', { name: 'Black Headphones' }).first().click()
+  await expect(heading(page, 'Black Headphones')).toBeVisible()
+  expect(gone).toBeGreaterThan(1)
+  await expect(page).toHaveURL(/\/products\/black-headphones$/)
+  await expect(page.getByRole('button', { name: /^Cart, 1 item/ })).toBeVisible()
+})
+
+test('a deploy during the checkout does not take the order away', async ({ page }) => {
+  await page.goto('/products/black-headphones')
+  await page
+    .getByRole('button', { name: /add to cart/i })
+    .first()
+    .click()
+  await page.getByRole('dialog', { name: 'Cart' }).getByRole('link', { name: 'Checkout' }).click()
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await page.route(/\/_nuxt\/[0-9a-f]+\.js$/, (route) => route.fulfill({ status: 404 }))
+  await page.getByLabel('Email address').fill('ada@example.com')
+  await page.getByRole('button', { name: 'Continue to address' }).click()
+  await page.getByLabel('First name').fill('Ada')
+  await page.getByLabel('Last name').fill('Shopper')
+  await page.getByLabel('Street address').fill('1 High St')
+  await page.getByLabel('Suburb').fill('Melbourne')
+  await page.getByLabel('State').fill('VIC')
+  await page.getByLabel('Postcode').fill('3000')
+  await page.getByRole('button', { name: 'Continue to payment' }).click()
+  await page.getByRole('button', { name: /^Pay / }).click()
+  await expect(page.getByRole('heading', { name: /Order .*placed/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Follow the order' })).toBeVisible()
+})

@@ -24,6 +24,8 @@ npm run dev:mock
 
 Open <http://localhost:3000>. You don't need Drupal: the shop runs on [recorded responses](https://github.com/Decipher/decoupled-drupal-mock). The cart and the checkout work, no money moves, and orders go when you stop it.
 
+Press **Try it** in the bar over the shop for five small changes to make. **Notes** shows and hides the explanations in the pages, and **Components** shows which file draws each part, with its code.
+
 | Catalogue                                                                                       | Shop together                                                                  | Blog                                                             |
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | ![The catalogue: products in a grid beside filters for category and price](docs/catalogue.webp) | ![A shared cart, with an item someone else has just added](docs/together.webp) | ![The blog, with its newest post across the top](docs/blog.webp) |

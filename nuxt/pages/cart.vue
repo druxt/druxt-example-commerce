@@ -82,13 +82,11 @@
       <ShopTogether />
     </template>
 
-    <client-only>
-      <DruxtDemoNote
-        match="/jsonapi/carts"
-        file="nuxt/store/cart.js"
-        body="The cart is Drupal's order, read through commerce_api with the cart token this browser holds."
-      />
-    </client-only>
+    <DruxtExampleNote
+      match="/jsonapi/carts"
+      file="store/cart.js"
+      body="The cart is Drupal's order, read through commerce_api with the cart token this browser holds."
+    />
   </div>
 </template>
 
