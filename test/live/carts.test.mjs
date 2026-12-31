@@ -267,3 +267,54 @@ test('a visitor who leaves during the check is not told the token', async () => 
   await entering
   assert.equal(s.hub.sent.filter((m) => m.to === 'g').length, 0)
 })
+
+test('who the room let in before stays in it while Drupal does not answer', async () => {
+  const s = setup()
+  const owner = client('o')
+  const code = await open(s, owner)
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  s.order.state = ''
+  // A page that loads again is the same client, still in the channel.
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  assert.equal(s.hub.sent.filter((m) => m.to === 'o' && m.type === 'token').length, 2)
+  assert.deepEqual(errorsTo(s.hub, 'o'), [])
+  // Once Drupal answers that the cart was bought, that goes for them too.
+  s.order.state = 'fulfillment'
+  await s.hub.enter(s.handler, `cart:${code}`, owner)
+  assert.deepEqual(errorsTo(s.hub, 'o'), ['That room has ended.'])
+})
+
+test('each join is told to the room by who joined, one who was in it already too', async () => {
+  const s = setup()
+  const owner = client('o')
+  const code = await open(s, owner)
+  const guest = client('g')
+  for (const who of [owner, guest, guest]) await s.hub.enter(s.handler, `cart:${code}`, who)
+  await s.hub.exit(s.handler, `cart:${code}`, guest)
+  const told = s.hub.sent.filter((m) => m.type === 'members').map((m) => m.payload.joined)
+  assert.deepEqual(told, ['o', 'g', 'g', undefined])
+})
+
+test('a join that was given up on does not answer the next one', async () => {
+  const hub = fakeHub()
+  const answers = []
+  const { handler } = cartHandler({
+    orderForToken: () => new Promise((resolve) => answers.push(resolve)),
+    drupalUrl: 'http://drupal',
+    rand: () => 0.1,
+    checks: 1,
+  })
+  const owner = client('o')
+  const code = await open({ hub, handler }, owner)
+  hub.join(owner, `cart:${code}`)
+  const guest = client('g')
+  const first = hub.enter(handler, `cart:${code}`, guest)
+  await hub.exit(handler, `cart:${code}`, guest)
+  const second = hub.enter(handler, `cart:${code}`, guest)
+  answers[0](null)
+  await first
+  assert.deepEqual(errorsTo(hub, 'g'), [])
+  answers[1]({ id: UUID, state: 'draft' })
+  await second
+  assert.equal(hub.sent.filter((m) => m.to === 'g' && m.type === 'token').length, 1)
+})

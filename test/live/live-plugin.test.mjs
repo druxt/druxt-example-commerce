@@ -81,18 +81,17 @@ test('a member that reconnects reads the cart once it is back in the room', asyn
   assert.equal(loads.length, 2)
 })
 
-test('the cart is read again when someone arrives, and not when someone leaves', async () => {
+test('the cart is read again when someone else joins, and not when someone leaves', async () => {
   const { live, loads, hear } = start()
   const joined = live.joinRoom('ABC234')
   hear('token', 'cart:ABC234', { token: 'shared', owner: 'them', members: [] })
   await joined
-  const members = (...ids) =>
-    hear('members', 'cart:ABC234', { members: ids.map((id) => ({ id, name: id })) })
-  members('them', 'me')
+  const members = [{ id: 'them' }, { id: 'me' }]
+  hear('members', 'cart:ABC234', { members, joined: 'me' })
+  hear('members', 'cart:ABC234', { members })
   assert.equal(loads.length, 1)
-  members('me')
-  assert.equal(loads.length, 1)
-  members('me', 'them')
+  // In the room already: their page loaded again.
+  hear('members', 'cart:ABC234', { members, joined: 'them' })
   assert.equal(loads.length, 2)
 })
 

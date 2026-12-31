@@ -111,9 +111,8 @@ export default (context, inject) => {
   $sockets.on('members', (m) => {
     if (!room.code || m.channel !== channelOf()) return
     // Someone back from a reload may have changed the cart, and lost the word of it.
-    const known = new Set([$sockets.state.id, ...room.members.map(({ id }) => id)])
-    const arrived = m.payload.members.some(({ id }) => !known.has(id))
-    if (arrived && room.members.length && !room.closed) store.dispatch('cart/load')
+    const who = m.payload.joined
+    if (who && who !== $sockets.state.id && !room.closed) store.dispatch('cart/load')
     room.members = m.payload.members
     room.you = $sockets.state.id
     const names = { ...room.names }
