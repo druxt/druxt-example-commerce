@@ -20,6 +20,9 @@ While it does, the usual 0.x reading applies:
 - A shared cart that has been bought lets nobody else in. The shop asks Drupal
   before each join, as the news of the order can be lost with the page that had
   it. The others in a room read the cart again when someone comes back.
+- Buttons, fields and cards have the thin, even outline they were designed with.
+  Browsers had drawn a bevel on the buttons and fields, and no line on the cards
+  or under the menu's current page.
 - The row with the menu and the cart stays in view as a page scrolls, a little
   lower than at the top. A phone's search goes with the page, and a short window
   keeps its room. A link into a page stops below the row.
