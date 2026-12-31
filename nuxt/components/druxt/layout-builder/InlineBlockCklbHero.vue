@@ -17,9 +17,14 @@
 
       <div v-if="text" class="prose text-paper/80 max-w-2xl" v-html="text" />
 
-      <NuxtLink v-if="ctaPath" :to="ctaPath" class="btn bg-paper text-ink border-paper hover:bg-paper-2 hover:border-paper-2">
+      <component
+        :is="link.to ? 'NuxtLink' : 'a'"
+        v-if="link"
+        v-bind="link"
+        class="btn bg-paper text-ink border-paper hover:bg-paper-2 hover:border-paper-2"
+      >
         {{ ctaTitle }}
-      </NuxtLink>
+      </component>
     </div>
   </section>
 </template>
@@ -67,8 +72,8 @@ export default {
 
     cta: ({ attrs }) => attrs.cklb_cta || {},
 
-    ctaPath() {
-      return this.linkPath(this.cta)
+    link() {
+      return this.linkTo(this.cta)
     },
 
     ctaTitle: ({ cta }) => cta.title || 'Shop the catalogue',

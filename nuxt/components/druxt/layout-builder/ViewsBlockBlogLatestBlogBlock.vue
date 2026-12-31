@@ -46,9 +46,8 @@ export default {
     posts: [],
   }),
 
-  // The block is a Views block. jsonapi_views cannot expose the Search API
-  // backed catalogue view, but this one is node backed, so the collection
-  // endpoint gives the same three posts with one request.
+  // The block is a Views block. Its display in Drupal has one post, and the
+  // shop's row has three, so this asks for the posts in place of a DruxtView.
   async fetch() {
     const collection = await this.$store.dispatch('druxt/getCollection', {
       type: 'node--article',

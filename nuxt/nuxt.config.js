@@ -110,12 +110,6 @@ export default async () => ({
   // Auto import components: https://go.nuxtjs.dev/config-components
   components: true,
 
-  // Modules for dev and build (recommended): https://go.nuxtjs.dev/config-modules
-  buildModules: [
-    // Renders Drupal Layout Builder sections. The Kickstart front page is a
-    // Layout Builder node, so without this it renders as an empty element.
-  ],
-
   // Modules: https://go.nuxtjs.dev/config-modules
   modules: [
     // Drupal's Preview button renders the unsaved node here, at
@@ -201,16 +195,11 @@ export default async () => ({
   // DruxtJS: https://druxtjs.org
   druxt: {
     baseUrl,
-    // Disable deprecated Entity fields.
-    entity: { components: { fields: false }},
     // Proxy JSON:API through Nuxt, so the client uses relative URLs and
     // its requests stay same-origin rather than needing CORS.
     proxy: { api: true },
-    // No include: the module adds one list to every bundle's preview, and a
-    // field another bundle lacks fails the request. The article view reads
-    // its image and tags itself. The layouts are the ones the preview's
-    // Layout picker may switch the frame to: the page alone, which a preview
-    // opens on, or the store around it.
+    // The layouts are the ones the preview's Layout picker may switch the frame
+    // to: the page alone, which a preview opens on, or the store around it.
     nodePreview: {
       layouts: ['preview', 'default'],
     },

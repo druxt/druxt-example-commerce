@@ -51,11 +51,6 @@ test("the blog's later pages hold the posts its first leaves out", () => {
   assert.deepEqual(pages(last), ['prev', 'self'])
 })
 
-test('a page is looked up without its query', () => {
-  const { asked } = ask('/router/translate-path?path=/blog?page=1')
-  assert.deepEqual(asked.map(decodeURIComponent), ['/router/translate-path?path=/blog'])
-})
-
 test('everything else is answered from the recording', () => {
   for (const [path, options] of [
     [VIEW],

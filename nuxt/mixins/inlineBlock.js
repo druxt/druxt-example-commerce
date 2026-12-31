@@ -1,20 +1,5 @@
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
-
-/**
- * In-flight and completed collection cache, keyed by bundle and includes.
- *
- * Every inline block component has to fetch its whole bundle, because
- * filtering block_content by id returns nothing. Three heroes on one page
- * meant three identical requests for the same three blocks, and the page was
- * making about twenty sequential requests in total. Storing the promise rather
- * than the result means concurrent components share one request instead of
- * racing to start their own.
- *
- * Module scope, so it is per server process and per browser tab. That is the
- * right lifetime: a rebuild or a reload starts clean, and nothing stale
- * survives a content change for longer than the page it was fetched for.
- */
-const collections = new Map()
+import { linkTo } from '~/lib/links'
 
 /**
  * Loads the block_content entity behind a Layout Builder inline block.
@@ -39,40 +24,18 @@ export default {
   }),
 
   async fetch() {
-    const id = this.blockId
-    const type = this.blockType
-    if (!id || !type) return
+    if (!this.blockId || !this.request) return
 
     try {
-      // Filtering block_content by drupal_internal__id returns nothing, in
-      // every syntax JSON:API accepts, while the unfiltered collection returns
-      // the blocks. Non-reusable blocks resolve their view access through a
-      // host entity, and that resolution happens per entity after the query
-      // has already excluded them. So the bundle is fetched whole and matched
-      // here. There is a handful of each per page, and it is one request
-      // either way; if a site ever had many, this is where it would hurt.
-      const key = `${type}|${this.blockIncludes.join(',')}`
-      if (!collections.has(key)) {
-        const query = new DrupalJsonApiParams()
-        // Media references resolve two hops out, so the file arrives alongside
-        // the block instead of costing a request per image.
-        if (this.blockIncludes.length) query.addInclude(this.blockIncludes)
-
-        collections.set(key, this.$store.dispatch('druxt/getCollection', {
-          type: `block_content--${type}`,
-          query,
-        }))
-      }
-
-      const collection = await collections.get(key)
+      // The store shares one request between the blocks of a bundle, and keeps
+      // its answer.
+      const collection = await this.$store.dispatch('druxt/getCollection', this.request)
       this.block = (collection.data || []).find(
-        (b) => String(((b.attributes || {}).drupal_internal__id)) === String(id)
+        (b) => String(((b.attributes || {}).drupal_internal__id)) === String(this.blockId)
       )
       this.included = collection.included || []
+      this.blockError = undefined
     } catch (e) {
-      // A failed request must not be cached, or every later component on the
-      // page inherits the failure and no retry is possible.
-      collections.delete(`${type}|${this.blockIncludes.join(',')}`)
       // A block that cannot be read is a finding, not a blank space. It is
       // surfaced in development rather than rendering silently as nothing.
       this.blockError = e
@@ -88,6 +51,26 @@ export default {
       return id.startsWith('inline_block:') ? id.slice('inline_block:'.length) : undefined
     },
 
+    // Filtering block_content by drupal_internal__id returns nothing, in every
+    // syntax JSON:API accepts, while the unfiltered collection returns the
+    // blocks. Non-reusable blocks resolve their view access through a host
+    // entity, and that resolution happens per entity after the query has
+    // already excluded them. So the bundle is asked for whole and matched in
+    // fetch(). There is a handful of each per page; if a site ever had many,
+    // this is where it would hurt.
+    request: ({ blockType, blockIncludes }) => {
+      if (!blockType) return undefined
+      const query = new DrupalJsonApiParams()
+      // Media references resolve two hops out, so the file arrives alongside
+      // the block instead of costing a request per image.
+      if (blockIncludes.length) query.addInclude(blockIncludes)
+      return { type: `block_content--${blockType}`, query }
+    },
+
+    // Whether the store still has the blocks. The live socket flushes them
+    // when Drupal changes one.
+    held: ({ $store, request }) => !!request && $store.getters['druxt/hasCollection'](request),
+
     attrs: ({ block }) => (block || {}).attributes || {},
 
     // Bootstrap Layout Builder stores presentation on the component rather
@@ -96,11 +79,30 @@ export default {
       (((component || {}).additional || {}).bootstrap_styles || {}).block_style || {},
   },
 
+  watch: {
+    // Read them again then, as Druxt's own components do.
+    held(held) {
+      if (!held) this.readAgain()
+    },
+  },
+
   methods: {
-    // Drupal link fields carry both the raw uri and a resolved path.
-    linkPath(field) {
-      if (!field) return undefined
-      return field.resolvable_uri || (field.uri || '').replace(/^internal:/, '') || undefined
+    // Nothing else reads a flushed block again, so one failed request would
+    // leave the page with the old one. fetch() keeps its own error to itself:
+    // `held` tells whether the block came, and $fetchState whether what a
+    // component reads after it did.
+    async readAgain() {
+      for (const wait of [0, 2000, 8000]) {
+        if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
+        if (this._isDestroyed) return
+        // Another flush may have had it read in the meantime.
+        if (wait && this.held && !this.$fetchState.error) return
+        await this.$fetch()
+      }
+    },
+
+    linkTo(field) {
+      return linkTo(field, this.$druxt.settings.baseUrl)
     },
   },
 }

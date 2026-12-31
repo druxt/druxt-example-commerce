@@ -30,6 +30,20 @@ test('the front page is the one laid out in Drupal', async ({ page }) => {
   ).toBeVisible()
 })
 
+test("the front page keeps the editor's products and links", async ({ page }) => {
+  await page.goto('/')
+  const rail = page
+    .getByRole('tabpanel', { name: 'New products' })
+    .getByRole('heading', { level: 3 })
+  await expect(rail).toHaveText(['Dining Armchair in Pink', 'Side Table', 'Basic Bar Stool'])
+  await expect(page.getByRole('link', { name: 'Meet Centarro' })).toHaveAttribute(
+    'href',
+    'https://www.centarro.io/'
+  )
+  await page.getByRole('link', { name: 'Visit catalog' }).click()
+  await expect(heading(page, 'Catalogue')).toBeVisible()
+})
+
 test('the catalogue opens a product', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Catalogue', exact: true }).first().click()
@@ -87,6 +101,24 @@ test('the blog opens a post', async ({ page }) => {
     .click()
   await expect(page).toHaveURL(/\/blog\/lifestyle\/our-favs-month$/)
   await expect(heading(page, 'Our Favs This Month')).toBeVisible()
+})
+
+test('the blog keeps its page in the address', async ({ page }) => {
+  const newest = page.getByRole('link', { name: /Our Favs This Month/ })
+  const older = page.getByRole('link', { name: /Thoughtful Gift Ideas/ })
+  // A shared link opens the page it names, and the address stays as it was.
+  await page.goto('/blog?page=1')
+  await expect(older.first()).toBeVisible()
+  await expect(newest).toHaveCount(0)
+  await expect(page).toHaveURL(/\/blog\?page=1$/)
+  await page.getByRole('link', { name: /Previous page/ }).click()
+  await expect(newest.first()).toBeVisible()
+  await expect(page).toHaveURL(/\/blog$/)
+  await page.goBack()
+  await expect(older.first()).toBeVisible()
+  await page.goForward()
+  await expect(newest.first()).toBeVisible()
+  await expect(older).toHaveCount(0)
 })
 
 test('a page is whole before any script runs', async ({ page }) => {

@@ -41,6 +41,9 @@
       // would inherit it and fight over inspector port 9229. The
       // debugger's own bootloader attaches to each child instead.
       "autoAttachChildProcesses": true,
+      // Druxt's packages have source maps, which VS Code skips inside
+      // node_modules without this.
+      "resolveSourceMapLocations": ["${workspaceFolder}/**"],
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"]
     }

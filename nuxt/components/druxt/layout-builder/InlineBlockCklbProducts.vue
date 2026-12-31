@@ -42,19 +42,17 @@ export default {
 
   inject: { rail: { default: null } },
 
-  data: () => ({
-    products: [],
-    // The referenced products come back with the block, so the card data is
-    // one request rather than one per product.
-    blockIncludes: ['cklb_products'],
-  }),
+  data: () => ({ products: [] }),
 
   async fetch() {
     // Load the block itself first, for its title and product references.
     await inlineBlock.fetch.call(this)
 
     const refs = (((this.block || {}).relationships || {}).cklb_products || {}).data || []
-    if (!refs.length) return
+    if (!refs.length) {
+      this.products = []
+      return
+    }
 
     // Group by resource type before fetching. The blocks do not all reference
     // the same product bundle: "New products" and "Best sellers" are
@@ -83,7 +81,8 @@ export default {
     const data = collections.flatMap((c) => c.data || [])
     const find = (ref) => included.find((r) => ref && r.id === ref.id && r.type === ref.type)
 
-    this.products = data.map((p) => {
+    // In the order the editor gave them, which the answer does not keep.
+    this.products = refs.map((ref) => data.find((p) => p.id === ref.id)).filter(Boolean).map((p) => {
       const rels = p.relationships || {}
       const variation = find(((rels.variations || {}).data || [])[0])
       const image = find(((rels.images || {}).data || [])[0])
