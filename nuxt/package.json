@@ -40,7 +40,7 @@
     "decoupled-drupal-mock": "1.0.0-alpha.7",
     "decoupled-drupal-mock-commerce": "1.0.0-alpha.7",
     "patch-package": "^8.0.1",
-    "postcss": "8.4.16",
+    "postcss": "8.5.23",
     "sass": "^1.32.13",
     "unocss": "^0.58.9"
   },
